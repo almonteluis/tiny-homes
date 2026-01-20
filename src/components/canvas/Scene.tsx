@@ -4,6 +4,7 @@ import { Suspense } from 'react';
 import { Grid } from './Grid';
 import { Furniture3D } from './Furniture3D';
 import { MathChallenge3D } from './MathChallenge3D';
+import { BlueprintLabels } from './BlueprintLabels';
 import { useDesignStore } from '../../stores/designStore';
 import { useToolStore } from '../../stores/toolStore';
 
@@ -47,6 +48,7 @@ function SceneContent() {
           <Furniture3D key={item.id} item={item} />
         ))}
         <MathChallenge3D />
+        <BlueprintLabels />
       </Suspense>
 
       {/* Ground plane for shadows */}

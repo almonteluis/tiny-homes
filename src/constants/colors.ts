@@ -1,13 +1,13 @@
 export const colors = {
-  primary: '#0B57A4',
-  success: '#1FA65A',
-  warning: '#FFB020',
-  danger: '#E4572E',
-  background: '#F6F7F9',
-  gridMinor: '#E2E6EA',
-  gridMajor: '#C5D0D6',
-  text: '#2D2D2D',
-  panel: '#FFFFFF',
+  primary: '#3B82F6', // Brighter blue for dark mode
+  success: '#22C55E',
+  warning: '#F59E0B',
+  danger: '#EF4444',
+  background: '#0F172A', // Slate 900 (Blueprint Dark)
+  gridMinor: '#334155', // Slate 700
+  gridMajor: '#475569', // Slate 600
+  text: '#F8FAFC', // Slate 50
+  panel: '#1E293B', // Slate 800
   rooms: [
     '#E8E0F0', // lavender
     '#B2D8D8', // teal
@@ -20,8 +20,8 @@ export const colors = {
   ],
 } as const;
 
-export const wallColor = '#4A5568';
-export const floorColor = '#F7FAFC';
-export const doorColor = '#8B4513';
-export const windowColor = '#87CEEB';
-export const blockedColor = '#374151'; // Dark gray for blocked areas
+export const wallColor = '#94A3B8'; // Slate 400 (Lighter walls for contrast)
+export const floorColor = '#1E293B'; // Slate 800 (Floor slightly lighter than bg)
+export const doorColor = '#D97706'; // Amber 600
+export const windowColor = '#7DD3FC'; // Sky 300
+export const blockedColor = '#334155'; // Slate 700

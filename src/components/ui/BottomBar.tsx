@@ -28,60 +28,63 @@ export function BottomBar({ onOpenQuestionCreator, onOpenMathChallenge }: Bottom
   };
 
   return (
-    <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-3 z-10">
+    <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-2 z-10 select-none">
       {/* Math Challenge Button */}
       <button
         onClick={onOpenMathChallenge}
         disabled={!hasRooms}
         className={`
-          flex items-center gap-2 px-5 py-3 rounded-xl font-medium shadow-lg
-          transition-all duration-200 cursor-pointer
+          relative group flex items-center gap-2 px-6 py-2.5 rounded-lg border text-sm font-mono uppercase tracking-wider
+          transition-all duration-200 overflow-hidden
           ${hasRooms
-            ? 'bg-primary text-white hover:bg-primary/90 hover:-translate-y-0.5'
-            : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+            ? 'bg-blue-500/20 text-blue-300 border-blue-500/50 hover:bg-blue-500/30 hover:border-blue-400 hover:text-white'
+            : 'bg-slate-900/50 text-white/20 border-white/5 cursor-not-allowed'
           }
         `}
       >
-        <GraduationCap size={20} />
-        Math Challenge
+        <div className={`absolute top-0 right-0 w-1.5 h-1.5 border-t border-r transition-colors duration-200 ${hasRooms ? 'border-blue-400' : 'border-white/10'}`} />
+        <div className={`absolute bottom-0 left-0 w-1.5 h-1.5 border-b border-l transition-colors duration-200 ${hasRooms ? 'border-blue-400' : 'border-white/10'}`} />
+
+        <GraduationCap size={16} />
+        Challenge
       </button>
 
-      {/* Create Question Button */}
-      <button
-        onClick={onOpenQuestionCreator}
-        disabled={!hasRooms}
-        className={`
-          flex items-center gap-2 px-4 py-3 rounded-xl font-medium shadow-lg
-          transition-all duration-200 cursor-pointer
-          ${hasRooms
-            ? 'bg-white text-text-primary hover:bg-gray-50 hover:-translate-y-0.5 border border-gray-200'
-            : 'bg-gray-200 text-gray-400 cursor-not-allowed border border-gray-200'
-          }
-        `}
-      >
-        <Calculator size={20} />
-      </button>
+      {/* Button Group */}
+      <div className="flex bg-slate-900/90 backdrop-blur-md border border-white/10 rounded-lg overflow-hidden divide-x divide-white/10">
 
-      {/* Find Partner Button */}
-      <button
-        className="flex items-center gap-2 px-5 py-3 rounded-xl font-medium shadow-lg
-          bg-white text-text-primary hover:bg-gray-50 hover:-translate-y-0.5
-          transition-all duration-200 cursor-pointer border border-gray-200"
-      >
-        <Users size={20} />
-        Find a Partner
-      </button>
+        {/* Create Question Button */}
+        <button
+          onClick={onOpenQuestionCreator}
+          disabled={!hasRooms}
+          title="Create Question"
+          className={`
+              p-2.5 transition-colors
+              ${hasRooms
+              ? 'text-white/70 hover:text-white hover:bg-white/5'
+              : 'text-white/20 cursor-not-allowed'
+            }
+            `}
+        >
+          <Calculator size={18} />
+        </button>
 
-      {/* Export Button */}
-      <button
-        onClick={handleExport}
-        className="flex items-center gap-2 px-4 py-3 rounded-xl font-medium shadow-lg
-          bg-white text-text-primary hover:bg-gray-50 hover:-translate-y-0.5
-          transition-all duration-200 cursor-pointer border border-gray-200"
-        title="Export Design"
-      >
-        <Download size={20} />
-      </button>
+        {/* Find Partner Button */}
+        <button
+          className="flex items-center gap-2 px-4 py-2.5 text-xs font-mono uppercase tracking-wide text-white/70 hover:text-white hover:bg-white/5 transition-colors"
+        >
+          <Users size={16} />
+          <span className="hidden sm:inline">Partner</span>
+        </button>
+
+        {/* Export Button */}
+        <button
+          onClick={handleExport}
+          className="p-2.5 text-white/70 hover:text-white hover:bg-white/5 transition-colors"
+          title="Export Design"
+        >
+          <Download size={18} />
+        </button>
+      </div>
     </div>
   );
 }

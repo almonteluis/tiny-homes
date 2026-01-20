@@ -10,31 +10,41 @@ export function Header() {
   const totalArea = rooms.reduce((sum, r) => sum + r.area, 0);
 
   return (
-    <div className="absolute top-4 left-4 right-20 flex items-center justify-between z-10">
+    <div className="absolute top-4 left-4 right-20 flex items-center justify-between z-10 select-none">
       {/* Design info */}
-      <div className="bg-white/90 backdrop-blur-sm rounded-xl px-4 py-2 shadow-lg flex items-center gap-4">
+      <div className="bg-slate-900/90 backdrop-blur-md border border-white/10 rounded-lg px-4 py-2 shadow-2xl flex items-center gap-4 text-white">
         <div className="flex items-center gap-2">
-          <Home size={20} className="text-primary" />
-          <span className="font-semibold text-text-primary">{config.name}</span>
+          <Home size={16} className="text-blue-400" />
+          <span className="font-mono font-bold tracking-wide uppercase text-sm">{config.name}</span>
         </div>
-        <div className="h-6 w-px bg-gray-200" />
-        <div className="text-sm text-gray-600">
-          <span className="font-medium">{config.gridWidth} x {config.gridHeight}</span> ft
+
+        {/* Technical Divider */}
+        <div className="h-4 w-px bg-white/20" />
+
+        <div className="text-xs text-white/70 font-mono">
+          <span className="text-white">DIMS:</span> <span className="text-blue-300">{config.gridWidth}'</span> x <span className="text-blue-300">{config.gridHeight}'</span>
         </div>
-        <div className="h-6 w-px bg-gray-200" />
-        <div className="text-sm text-gray-600">
-          Walls: <span className="font-medium">{wallCount}</span>
+
+        <div className="h-4 w-px bg-white/20" />
+
+        <div className="text-xs text-white/70 font-mono">
+          WALLS: <span className="text-white">{wallCount}</span>
         </div>
-        <div className="h-6 w-px bg-gray-200" />
-        <div className="text-sm text-gray-600">
-          Area: <span className="font-medium">{totalArea}</span> ft²
+
+        <div className="h-4 w-px bg-white/20" />
+
+        <div className="text-xs text-white/70 font-mono">
+          AREA: <span className="text-green-400">{totalArea}</span> <span className="text-[10px] align-top">FT²</span>
         </div>
       </div>
 
       {/* Auto-save indicator */}
-      <div className="bg-white/90 backdrop-blur-sm rounded-xl px-3 py-2 shadow-lg flex items-center gap-2">
-        <div className="w-2 h-2 bg-success rounded-full animate-pulse" />
-        <span className="text-xs text-gray-600">Auto-saved</span>
+      <div className="bg-slate-900/90 backdrop-blur-md border border-white/10 rounded-lg px-3 py-2 shadow-2xl flex items-center gap-2">
+        <div className="relative flex items-center justify-center w-2 h-2">
+          <div className="absolute w-full h-full bg-green-500 rounded-full animate-ping opacity-75" />
+          <div className="relative w-1.5 h-1.5 bg-green-400 rounded-full" />
+        </div>
+        <span className="text-[10px] font-mono text-white/50 uppercase tracking-widest">Auto-saved</span>
       </div>
     </div>
   );

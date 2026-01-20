@@ -7,15 +7,15 @@ export default {
   theme: {
     extend: {
       colors: {
-        primary: '#0B57A4',
-        success: '#1FA65A',
-        warning: '#FFB020',
-        danger: '#E4572E',
-        background: '#F6F7F9',
-        'grid-minor': '#E2E6EA',
-        'grid-major': '#C5D0D6',
-        'text-primary': '#2D2D2D',
-        panel: '#FFFFFF',
+        primary: '#3B82F6',
+        success: '#22C55E',
+        warning: '#F59E0B',
+        danger: '#EF4444',
+        background: '#0F172A',
+        'grid-minor': '#334155',
+        'grid-major': '#475569',
+        'text-primary': '#F8FAFC',
+        panel: '#1E293B',
         // Room fill palette
         room: {
           lavender: '#E8E0F0',

@@ -37,19 +37,23 @@ function ToolButton({ icon, label, isActive, isHighlighted, onClick, showIndicat
     <button
       onClick={onClick}
       className={`
-        relative touch-button w-12 h-12 rounded-xl flex flex-col items-center justify-center
-        transition-all duration-150 cursor-pointer
+        relative group w-12 h-12 flex flex-col items-center justify-center
+        transition-all duration-200 cursor-pointer overflow-hidden
         ${isActive
-          ? 'bg-primary text-white shadow-lg scale-105'
-          : 'bg-white text-text-primary hover:bg-gray-100 active:scale-95'
+          ? 'bg-blue-500/20 text-blue-300 border-l-2 border-blue-400'
+          : 'bg-transparent text-white/50 hover:bg-white/5 hover:text-white border-l-2 border-transparent'
         }
-        ${isHighlighted && !isActive ? 'ring-2 ring-primary ring-offset-2 animate-pulse-soft' : ''}
+        ${isHighlighted && !isActive ? 'animate-pulse ring-1 ring-blue-400/50' : ''}
       `}
       aria-label={label}
       aria-pressed={isActive}
     >
+      {/* Technical corner markers */}
+      <div className={`absolute top-0 right-0 w-1 h-1 border-t border-r transition-colors duration-200 ${isActive ? 'border-blue-400/50' : 'border-white/10 group-hover:border-white/30'}`} />
+      <div className={`absolute bottom-0 left-0 w-1 h-1 border-b border-l transition-colors duration-200 ${isActive ? 'border-blue-400/50' : 'border-white/10 group-hover:border-white/30'}`} />
+
       {icon}
-      <span className="text-[10px] mt-0.5 font-medium">{label}</span>
+      <span className="text-[9px] mt-0.5 font-mono uppercase tracking-wider scale-90">{label}</span>
       {showIndicator}
     </button>
   );
@@ -93,38 +97,40 @@ export function Toolbar() {
   };
 
   const tools: { tool: Tool; icon: React.ReactNode; label: string; indicator?: React.ReactNode }[] = [
-    { tool: 'select', icon: <MousePointer2 size={20} />, label: 'Select' },
-    { tool: 'wall', icon: <Square size={20} />, label: 'Wall' },
-    { tool: 'erase', icon: <Eraser size={20} />, label: 'Erase' },
+    { tool: 'select', icon: <MousePointer2 size={18} />, label: 'SEL' },
+    { tool: 'wall', icon: <Square size={18} />, label: 'WALL' },
+    { tool: 'erase', icon: <Eraser size={18} />, label: 'DEL' },
     {
       tool: 'fill',
-      icon: <PaintBucket size={20} />,
-      label: 'Fill',
+      icon: <PaintBucket size={18} />,
+      label: 'FILL',
       indicator: (
         <div
-          className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full border-2 border-white shadow"
+          className="absolute bottom-1 right-1 w-2 h-2 rounded-full border border-white/20 shadow-sm"
           style={{ backgroundColor: colors.rooms[roomColorIndex] }}
         />
       ),
     },
-    { tool: 'door', icon: <DoorOpen size={20} />, label: 'Door' },
-    { tool: 'window', icon: <LayoutGrid size={20} />, label: 'Window' },
+    { tool: 'door', icon: <DoorOpen size={18} />, label: 'DOOR' },
+    { tool: 'window', icon: <LayoutGrid size={18} />, label: 'WIND' },
     {
       tool: 'furniture',
-      icon: <Armchair size={20} />,
-      label: 'Items',
+      icon: <Armchair size={18} />,
+      label: 'ITEM',
       indicator: showFurniturePanel ? (
-        <div className="absolute -right-1 top-1/2 -translate-y-1/2 w-2 h-2 bg-primary rounded-full" />
+        <div className="absolute right-1 top-2 w-1.5 h-1.5 bg-blue-400 rounded-full animate-pulse" />
       ) : null,
     },
-    { tool: 'label', icon: <Type size={20} />, label: 'Label' },
+    // { tool: 'label', icon: <Type size={18} />, label: 'TEXT' }, // Removed label tool as it's less relevant in prototype, or keep if needed
+    { tool: 'label', icon: <Type size={18} />, label: 'TEXT' },
   ];
 
   return (
     <>
-      <div className="absolute right-4 top-1/2 -translate-y-1/2 flex flex-col gap-2 z-10">
+      <div className="absolute right-4 top-1/2 -translate-y-1/2 flex flex-col gap-3 z-10 select-none">
+
         {/* Main tools panel */}
-        <div className="bg-white/90 backdrop-blur-sm rounded-2xl p-2 shadow-lg flex flex-col gap-1.5">
+        <div className="bg-slate-900/90 backdrop-blur-md border border-white/10 rounded-lg overflow-hidden shadow-2xl flex flex-col divide-y divide-white/5">
           {tools.map(({ tool, icon, label, indicator }) => (
             <ToolButton
               key={tool}
@@ -140,54 +146,44 @@ export function Toolbar() {
         </div>
 
         {/* Action buttons */}
-        <div className="bg-white/90 backdrop-blur-sm rounded-2xl p-2 shadow-lg flex flex-col gap-1.5">
+        <div className="bg-slate-900/90 backdrop-blur-md border border-white/10 rounded-lg overflow-hidden shadow-2xl flex flex-col divide-y divide-white/5">
           <button
             onClick={undo}
             disabled={!canUndo()}
             className={`
-              touch-button w-12 h-12 rounded-xl flex items-center justify-center
-              transition-all duration-150 cursor-pointer
-              ${canUndo()
-                ? 'bg-white text-text-primary hover:bg-gray-100 active:scale-95'
-                : 'bg-gray-100 text-gray-400 cursor-not-allowed'
-              }
+              w-12 h-10 flex items-center justify-center transition-colors
+              ${canUndo() ? 'text-white/70 hover:bg-white/10 hover:text-white' : 'text-white/20 cursor-not-allowed'}
             `}
             aria-label="Undo"
           >
-            <Undo2 size={20} />
+            <Undo2 size={18} />
           </button>
 
           <button
             onClick={redo}
             disabled={!canRedo()}
             className={`
-              touch-button w-12 h-12 rounded-xl flex items-center justify-center
-              transition-all duration-150 cursor-pointer
-              ${canRedo()
-                ? 'bg-white text-text-primary hover:bg-gray-100 active:scale-95'
-                : 'bg-gray-100 text-gray-400 cursor-not-allowed'
-              }
+              w-12 h-10 flex items-center justify-center transition-colors
+              ${canRedo() ? 'text-white/70 hover:bg-white/10 hover:text-white' : 'text-white/20 cursor-not-allowed'}
             `}
             aria-label="Redo"
           >
-            <Redo2 size={20} />
+            <Redo2 size={18} />
           </button>
 
           <button
-            className="touch-button w-12 h-12 rounded-xl bg-success text-white flex items-center justify-center
-              hover:bg-success/90 active:scale-95 transition-all duration-150 cursor-pointer"
+            className="w-12 h-10 bg-green-900/40 text-green-400 hover:bg-green-900/60 transition-colors flex items-center justify-center border-t border-white/10"
             aria-label="Save design"
           >
-            <Save size={20} />
+            <Save size={18} />
           </button>
 
           <button
             onClick={pauseGame}
-            className="touch-button w-12 h-12 rounded-xl bg-white text-text-primary flex items-center justify-center
-              hover:bg-gray-100 active:scale-95 transition-all duration-150 cursor-pointer"
+            className="w-12 h-10 text-white/70 hover:bg-white/10 hover:text-white transition-colors flex items-center justify-center"
             aria-label="Pause"
           >
-            <Pause size={20} />
+            <Pause size={18} />
           </button>
         </div>
       </div>

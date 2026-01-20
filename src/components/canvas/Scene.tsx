@@ -3,6 +3,7 @@ import { OrbitControls, PerspectiveCamera } from '@react-three/drei';
 import { Suspense } from 'react';
 import { Grid } from './Grid';
 import { Furniture3D } from './Furniture3D';
+import { MathChallenge3D } from './MathChallenge3D';
 import { useDesignStore } from '../../stores/designStore';
 import { useToolStore } from '../../stores/toolStore';
 
@@ -45,6 +46,7 @@ function SceneContent() {
         {furniture.map((item) => (
           <Furniture3D key={item.id} item={item} />
         ))}
+        <MathChallenge3D />
       </Suspense>
 
       {/* Ground plane for shadows */}

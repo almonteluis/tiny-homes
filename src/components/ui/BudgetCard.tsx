@@ -1,8 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import { Leaf, Home, Sofa, type LucideIcon } from 'lucide-react';
+import { Leaf, Home, Sofa, ChevronDown, type LucideIcon } from 'lucide-react';
 import { useBudgetCalculation } from '../../hooks/useBudgetCalculation';
 import { useDesignStore } from '../../stores/designStore';
+import { useBudgetStore, LEVEL_BUDGET_CAPS } from '../../stores/budgetStore';
 import { FLOORING_RATE, WALL_RATE } from '../../constants/materials';
+
+const LEVEL_NAMES: Record<number, string> = {
+  1: 'Starter',
+  2: 'Easy',
+  3: 'Medium',
+  4: 'Hard',
+  5: 'Expert',
+};
 
 // Animated number component with smooth transitions
 function AnimatedNumber({ value, prefix = '$' }: { value: number; prefix?: string }) {
@@ -144,6 +153,8 @@ export function BudgetCard() {
   const { flooringCost, wallCost, furnitureCost, totalCost, budgetCap, isOverBudget } = useBudgetCalculation();
   const rooms = useDesignStore((state) => state.rooms);
   const furniture = useDesignStore((state) => state.furniture);
+  const { currentLevel, setLevel, budgetEnabled, toggleBudgetEnabled } = useBudgetStore();
+  const [showLevelDropdown, setShowLevelDropdown] = useState(false);
 
   const totalArea = rooms.reduce((sum, room) => sum + room.area, 0);
   const totalPerimeter = rooms.reduce((sum, room) => sum + room.perimeter, 0);
@@ -156,6 +167,11 @@ export function BudgetCard() {
     if (isOverBudget) return 'border-red-400/70 shadow-red-500/10';
     if (budgetPercentage > 85) return 'border-amber-400/70 shadow-amber-500/10';
     return 'border-emerald-400/70 shadow-emerald-500/10';
+  };
+
+  const handleLevelSelect = (level: number) => {
+    setLevel(level);
+    setShowLevelDropdown(false);
   };
 
   return (
@@ -173,15 +189,17 @@ export function BudgetCard() {
           ${isOverBudget ? 'animate-pulse-subtle' : ''}
         `}
       >
-        {/* Organic header with leaf accent */}
+        {/* Header with level selector */}
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2.5">
             <div className="relative">
               <div className="w-8 h-8 rounded-[10px] bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center">
                 <Leaf size={15} className="text-primary stroke-[2.5]" />
               </div>
-              {/* Organic accent dot */}
-              <div className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-accent/80 border-2 border-surface" />
+              {/* Status dot */}
+              <div className={`absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full border-2 border-surface transition-colors ${
+                !budgetEnabled ? 'bg-gray-400' : isOverBudget ? 'bg-red-500' : 'bg-emerald-500'
+              }`} />
             </div>
             <div>
               <span className="font-display font-bold tracking-tight text-base text-primary block leading-tight">
@@ -191,6 +209,60 @@ export function BudgetCard() {
                 Materials
               </span>
             </div>
+          </div>
+
+          {/* Level selector */}
+          <div className="relative">
+            <button
+              onClick={() => setShowLevelDropdown(!showLevelDropdown)}
+              className={`
+                flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wide
+                transition-all duration-200 cursor-pointer
+                ${budgetEnabled
+                  ? 'bg-primary/10 text-primary hover:bg-primary/20'
+                  : 'bg-gray-200 text-gray-500 hover:bg-gray-300'
+                }
+              `}
+            >
+              {budgetEnabled ? LEVEL_NAMES[currentLevel] : 'Off'}
+              <ChevronDown size={12} className={`transition-transform ${showLevelDropdown ? 'rotate-180' : ''}`} />
+            </button>
+
+            {/* Dropdown */}
+            {showLevelDropdown && (
+              <div className="absolute top-full right-0 mt-1 bg-surface border border-white/50 rounded-xl shadow-xl overflow-hidden z-20 min-w-[120px]">
+                {/* Toggle budget */}
+                <button
+                  onClick={() => { toggleBudgetEnabled(); setShowLevelDropdown(false); }}
+                  className={`
+                    w-full px-3 py-2 text-left text-[10px] font-bold uppercase tracking-wide
+                    transition-colors cursor-pointer border-b border-primary/10
+                    ${!budgetEnabled ? 'bg-primary/10 text-primary' : 'text-text-muted hover:bg-primary/5'}
+                  `}
+                >
+                  {budgetEnabled ? 'Turn Off' : 'Turn On'}
+                </button>
+
+                {/* Level options */}
+                {budgetEnabled && Object.entries(LEVEL_BUDGET_CAPS).map(([level, cap]) => (
+                  <button
+                    key={level}
+                    onClick={() => handleLevelSelect(Number(level))}
+                    className={`
+                      w-full px-3 py-2 text-left text-[10px] transition-colors cursor-pointer
+                      flex items-center justify-between
+                      ${currentLevel === Number(level)
+                        ? 'bg-primary/10 text-primary font-bold'
+                        : 'text-text-muted hover:bg-primary/5'
+                      }
+                    `}
+                  >
+                    <span className="uppercase tracking-wide">{LEVEL_NAMES[Number(level)]}</span>
+                    <span className="text-[9px] opacity-70">${cap}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 

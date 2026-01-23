@@ -49,28 +49,43 @@ Always clean up unused imports before committing.
 
 ## Budget Builder System
 
-### Overview
 Real-time material cost tracking that transforms the geometry quiz into a resource management puzzle.
 
 ### Architecture
 ```
-src/constants/materials.ts    # Pricing rates (flooring, walls, furniture)
-src/stores/budgetStore.ts     # Budget cap state (Zustand)
+src/constants/materials.ts         # Pricing rates (flooring, walls, furniture)
+src/stores/budgetStore.ts          # Budget state, levels, caps (Zustand)
 src/hooks/useBudgetCalculation.ts  # Derived cost calculations
-src/components/ui/BudgetCard.tsx   # Floating cost display
+src/components/ui/BudgetCard.tsx   # Floating cost display with level selector
 ```
 
-### Current Pricing
-- **Flooring**: $2/sq ft
-- **Walls**: $5/linear ft
-- **Furniture**: $40-$800 per item (see `FURNITURE_PRICES` in materials.ts)
+### Pricing
+| Material   | Rate           |
+|------------|----------------|
+| Flooring   | $2/sq ft       |
+| Walls      | $5/linear ft   |
+| Furniture  | $40-$800/item  |
 
-### Next Steps (Phase 2 & 3)
-- [ ] Budget cap per level with visual feedback (green/yellow/red borders)
-- [ ] Disable challenge button when over budget
-- [ ] Material selection panel (standard vs premium materials)
-- [ ] Animated cost updates with number transitions
-- [ ] Budget progress bar visualization
+### Budget Levels
+| Level   | Cap    |
+|---------|--------|
+| Starter | $500   |
+| Easy    | $750   |
+| Medium  | $1,000 |
+| Hard    | $1,500 |
+| Expert  | $2,000 |
+
+### Features Implemented
+- [x] Real-time cost tracking (flooring, walls, furniture)
+- [x] Animated number transitions (300ms ease-out)
+- [x] Mini progress bars per cost category
+- [x] Budget cap with 5 difficulty levels
+- [x] Level selector dropdown in BudgetCard
+- [x] Visual feedback: green/amber/red borders based on budget status
+- [x] Challenge button disabled when over budget
+- [x] Toggle to disable budget constraints
+
+See [ROADMAP.md](./ROADMAP.md) for upcoming features.
 
 ---
 

@@ -64,6 +64,16 @@ export type Tool = 'select' | 'wall' | 'erase' | 'fill' | 'door' | 'window' | 'f
 
 export type GameState = 'menu' | 'playing' | 'paused' | 'gameover';
 
+export interface BudgetBreakdown {
+  flooringCost: number;
+  wallCost: number;
+  furnitureCost: number;
+  totalCost: number;
+  budgetCap: number | null;
+  isOverBudget: boolean;
+  remainingBudget: number | null;
+}
+
 export type QuestionType = 'area' | 'perimeter';
 
 export interface Question {

@@ -28,9 +28,9 @@ export function BlueprintLabels() {
                     <Html
                         key={room.id}
                         position={[centerX, 0.5, centerY]} // On the floor, slightly raised
-                        distanceFactor={10}
                         zIndexRange={[50, 0]}
                         style={{ pointerEvents: 'none' }} // Don't block clicking through to grid
+                        center
                     >
                         <div className="flex flex-col items-center opacity-80 select-none">
 

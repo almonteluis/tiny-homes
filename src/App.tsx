@@ -1,17 +1,19 @@
-import { useState } from 'react';
-import { useGameStateStore } from './stores/gameStateStore';
-import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
-import { Scene } from './components/canvas/Scene';
-import { Menu } from './components/ui/Menu';
-import { Toolbar } from './components/ui/Toolbar';
-import { ControlsHint } from './components/ui/ControlsHint';
-import { Header } from './components/ui/Header';
-import { PauseOverlay } from './components/ui/PauseOverlay';
-import { BottomBar } from './components/ui/BottomBar';
-import { QuestionCreator } from './components/ui/QuestionCreator';
-import { MathChallenge } from './components/ui/MathChallenge';
-import { TutorialOverlay } from './components/ui/TutorialOverlay';
-import { OnboardingOverlay } from './components/ui/OnboardingOverlay';
+import { useState } from "react";
+import { useGameStateStore } from "./stores/gameStateStore";
+import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
+import { Scene } from "./components/canvas/Scene";
+import { Menu } from "./components/ui/Menu";
+import { Toolbar } from "./components/ui/Toolbar";
+import { ControlsHint } from "./components/ui/ControlsHint";
+import { Header } from "./components/ui/Header";
+import { PauseOverlay } from "./components/ui/PauseOverlay";
+import { BottomBar } from "./components/ui/BottomBar";
+import { QuestionCreator } from "./components/ui/QuestionCreator";
+import { MathChallenge } from "./components/ui/MathChallenge";
+import { TutorialOverlay } from "./components/ui/TutorialOverlay";
+import { OnboardingOverlay } from "./components/ui/OnboardingOverlay";
+import { BudgetCard } from "./components/ui/BudgetCard";
+import { Agentation } from "agentation";
 
 function App() {
   const { gameState } = useGameStateStore();
@@ -21,7 +23,7 @@ function App() {
   // Enable keyboard shortcuts
   useKeyboardShortcuts();
 
-  if (gameState === 'menu') {
+  if (gameState === "menu") {
     return <Menu />;
   }
 
@@ -32,6 +34,7 @@ function App() {
 
       {/* UI Overlays */}
       <Header />
+      <BudgetCard />
       <Toolbar />
       <ControlsHint />
       <BottomBar
@@ -51,6 +54,7 @@ function App() {
       />
       <TutorialOverlay />
       <OnboardingOverlay />
+      <Agentation />
     </div>
   );
 }

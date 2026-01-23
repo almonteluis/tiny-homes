@@ -7,6 +7,67 @@ import { useHistoryStore } from '../../stores/historyStore';
 import { useSelectionStore } from '../../stores/selectionStore';
 import { colors, wallColor, floorColor, blockedColor } from '../../constants/colors';
 
+// Detect cells that are enclosed by walls (not reachable from grid edges)
+function findEnclosedCells(
+  cells: Map<string, { type: string }>,
+  gridWidth: number,
+  gridHeight: number
+): Set<string> {
+  const reachableFromEdge = new Set<string>();
+  const queue: [number, number][] = [];
+
+  // Start flood fill from all edge cells that aren't walls
+  for (let x = 0; x < gridWidth; x++) {
+    for (let y = 0; y < gridHeight; y++) {
+      const isEdge = x === 0 || x === gridWidth - 1 || y === 0 || y === gridHeight - 1;
+      if (isEdge) {
+        const key = `${x},${y}`;
+        const cell = cells.get(key);
+        if (cell?.type !== 'wall' && cell?.type !== 'blocked') {
+          queue.push([x, y]);
+          reachableFromEdge.add(key);
+        }
+      }
+    }
+  }
+
+  // Flood fill from edges
+  while (queue.length > 0) {
+    const [x, y] = queue.shift()!;
+    const neighbors = [
+      [x + 1, y],
+      [x - 1, y],
+      [x, y + 1],
+      [x, y - 1],
+    ];
+
+    for (const [nx, ny] of neighbors) {
+      if (nx < 0 || nx >= gridWidth || ny < 0 || ny >= gridHeight) continue;
+      const nKey = `${nx},${ny}`;
+      if (reachableFromEdge.has(nKey)) continue;
+      const nCell = cells.get(nKey);
+      if (nCell?.type !== 'wall' && nCell?.type !== 'blocked') {
+        reachableFromEdge.add(nKey);
+        queue.push([nx, ny]);
+      }
+    }
+  }
+
+  // Find all empty cells not reachable from edges (enclosed)
+  const enclosed = new Set<string>();
+  for (let x = 0; x < gridWidth; x++) {
+    for (let y = 0; y < gridHeight; y++) {
+      const key = `${x},${y}`;
+      const cell = cells.get(key);
+      if (cell?.type !== 'wall' && cell?.type !== 'blocked' && !reachableFromEdge.has(key)) {
+        enclosed.add(key);
+      }
+    }
+  }
+
+  return enclosed;
+}
+
 export function Grid() {
   const {
     gridWidth,
@@ -206,6 +267,39 @@ export function Grid() {
     );
   }, [hoveredCell, currentTool, roomColorIndex]);
 
+  // Detect and highlight enclosed areas (ready for fill)
+  const enclosedCellsMeshes = useMemo(() => {
+    const enclosedCells = findEnclosedCells(cells, gridWidth, gridHeight);
+    if (enclosedCells.size === 0) return null;
+
+    // Check if these cells are already filled (have floor type with color)
+    const unfilled = Array.from(enclosedCells).filter((key) => {
+      const cell = cells.get(key);
+      return !cell || cell.type !== 'floor';
+    });
+
+    if (unfilled.length === 0) return null;
+
+    return unfilled.map((key) => {
+      const [x, y] = key.split(',').map(Number);
+      return (
+        <mesh
+          key={`enclosed-${key}`}
+          position={[x + 0.5, 0.03, y + 0.5]}
+          rotation={[-Math.PI / 2, 0, 0]}
+        >
+          <planeGeometry args={[0.96, 0.96]} />
+          <meshBasicMaterial
+            color={colors.success}
+            transparent
+            opacity={0.25}
+            side={THREE.DoubleSide}
+          />
+        </mesh>
+      );
+    });
+  }, [cells, gridWidth, gridHeight]);
+
   return (
     <group>
       {/* Base floor */}
@@ -227,6 +321,9 @@ export function Grid() {
 
       {/* Cells */}
       {cellMeshes}
+
+      {/* Enclosed area highlight (ready for fill) */}
+      {enclosedCellsMeshes}
 
       {/* Hover indicator */}
       {hoverMesh}

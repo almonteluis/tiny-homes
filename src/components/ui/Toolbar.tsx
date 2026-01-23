@@ -195,12 +195,12 @@ export function Toolbar() {
         </div>
 
         {/* Action buttons - Helper tools */}
-        <div className="bg-surface/95 backdrop-blur-md border border-white/50 rounded-[1.5rem] overflow-hidden shadow-xl ring-1 ring-primary/5 flex flex-col divide-y divide-primary/5 p-1">
+        <div className="bg-surface/95 backdrop-blur-md border border-white/50 rounded-[2rem] overflow-hidden shadow-xl ring-1 ring-primary/5 flex flex-col divide-y divide-primary/5">
           <button
             onClick={undo}
             disabled={!canUndo()}
             className={`
-              w-12 h-10 flex items-center justify-center transition-colors rounded-xl
+              w-14 h-12 flex items-center justify-center transition-colors
               ${canUndo() ? "text-primary/70 hover:bg-primary/5 hover:text-primary" : "text-primary/20 cursor-not-allowed"}
             `}
             aria-label="Undo"
@@ -212,7 +212,7 @@ export function Toolbar() {
             onClick={redo}
             disabled={!canRedo()}
             className={`
-              w-12 h-10 flex items-center justify-center transition-colors rounded-xl
+              w-14 h-12 flex items-center justify-center transition-colors
               ${canRedo() ? "text-primary/70 hover:bg-primary/5 hover:text-primary" : "text-primary/20 cursor-not-allowed"}
             `}
             aria-label="Redo"
@@ -221,7 +221,7 @@ export function Toolbar() {
           </button>
 
           <button
-            className="w-12 h-10 text-primary/70 hover:bg-primary/5 hover:text-primary transition-colors flex items-center justify-center rounded-xl"
+            className="w-14 h-12 text-primary/70 hover:bg-primary/5 hover:text-primary transition-colors flex items-center justify-center"
             aria-label="Save design"
           >
             <Save size={18} className="stroke-[1.5]" />
@@ -229,7 +229,7 @@ export function Toolbar() {
 
           <button
             onClick={pauseGame}
-            className="w-12 h-10 text-primary/70 hover:bg-primary/5 hover:text-primary transition-colors flex items-center justify-center rounded-xl"
+            className="w-14 h-12 text-primary/70 hover:bg-primary/5 hover:text-primary transition-colors flex items-center justify-center"
             aria-label="Pause"
           >
             <Pause size={18} className="stroke-[1.5]" />

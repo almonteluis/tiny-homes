@@ -56,7 +56,7 @@ export function Menu() {
             future, one square foot at a time.
           </p>
 
-          <div className="pt-8 flex gap-4 text-xs font-bold tracking-widest uppercase text-primary opacity-40">
+          <div className="pt-8 flex gap-4 text-xs font-bold tracking-widest uppercase text-primary text-text-muted">
             <span>Design</span> • <span>Calculate</span> • <span>Build</span>
           </div>
         </div>

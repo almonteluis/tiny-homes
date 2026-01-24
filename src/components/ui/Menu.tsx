@@ -8,11 +8,13 @@ import {
   ZoomIn,
   RotateCw,
 } from "lucide-react";
+import { useState } from "react";
 import { useGameStateStore } from "../../stores/gameStateStore";
 import { useDesignStore } from "../../stores/designStore";
 import { useHistoryStore } from "../../stores/historyStore";
 import { houseTypes } from "../../constants/houseTypes";
 import type { HouseType } from "../../types";
+import { FloorplanTemplateSelector } from "./FloorplanTemplateSelector";
 
 const houseIcons: Record<HouseType, React.ReactNode> = {
   "shipping-container": <Container strokeWidth={1} className="w-full h-full" />,
@@ -22,19 +24,47 @@ const houseIcons: Record<HouseType, React.ReactNode> = {
 
 export function Menu() {
   const { startDesign } = useGameStateStore();
-  const { initializeGrid } = useDesignStore();
+  const { initializeGrid, applyFloorplanTemplate } = useDesignStore();
   const { clearHistory } = useHistoryStore();
+  const [selectedHouseType, setSelectedHouseType] = useState<HouseType | null>(null);
 
   const handleSelectHouse = (type: HouseType) => {
-    initializeGrid(type);
+    // Show template selector
+    setSelectedHouseType(type);
+  };
+
+  const handleSelectTemplate = (templateId: string) => {
+    if (!selectedHouseType) return;
+
+    // Initialize grid and apply template
+    initializeGrid(selectedHouseType);
+    applyFloorplanTemplate(templateId);
     clearHistory();
-    startDesign(type);
+    startDesign(selectedHouseType);
+  };
+
+  const handleStartFromScratch = () => {
+    if (!selectedHouseType) return;
+
+    // Initialize grid without template
+    initializeGrid(selectedHouseType);
+    clearHistory();
+    startDesign(selectedHouseType);
   };
 
   return (
-    <div className="fixed inset-0 bg-background overflow-hidden flex flex-col lg:flex-row">
-      {/* Texture Background */}
-      <div className="absolute inset-0 bg-texture-dots pointer-events-none z-0" />
+    <>
+      {/* Show template selector if house is selected */}
+      {selectedHouseType && (
+        <FloorplanTemplateSelector
+          onSelectTemplate={handleSelectTemplate}
+          onStartFromScratch={handleStartFromScratch}
+        />
+      )}
+
+      <div className="fixed inset-0 bg-background overflow-hidden flex flex-col lg:flex-row">
+        {/* Texture Background */}
+        <div className="absolute inset-0 bg-texture-dots pointer-events-none z-0" />
 
       {/* Left Panel - Branding */}
       <div className="relative z-10 w-full lg:w-1/3 min-w-[400px] flex flex-col justify-center p-12 lg:p-16">
@@ -126,6 +156,7 @@ export function Menu() {
 
       {/* Background Decorative Elements */}
       <div className="fixed top-0 right-0 w-[50vw] h-full bg-surface/50 -skew-x-12 translate-x-32 -z-0" />
-    </div>
+      </div>
+    </>
   );
 }

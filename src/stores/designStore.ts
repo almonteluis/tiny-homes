@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { CellData, CellType, Room, FurnitureItem, DoorElement, WindowElement, HouseType } from '../types';
 import { colors } from '../constants/colors';
 import { getHouseConfig, getBlockedCells } from '../constants/houseTypes';
+import { floorplanTemplates } from '../constants/floorplanTemplates';
 
 interface DesignState {
   houseType: HouseType;
@@ -36,6 +37,7 @@ interface DesignStore extends DesignState {
   getSnapshot: () => DesignState;
   restoreSnapshot: (snapshot: DesignState) => void;
   clearDesign: () => void;
+  applyFloorplanTemplate: (templateId: string) => void;
 }
 
 const createCellKey = (x: number, y: number) => `${x},${y}`;
@@ -248,6 +250,41 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
       furniture: [],
       doors: [],
       windows: [],
+      selectedCells: new Set(),
+    });
+  },
+
+  applyFloorplanTemplate: (templateId: string) => {
+    const state = get();
+    const template = floorplanTemplates.find(t => t.id === templateId);
+
+    if (!template) {
+      console.error(`Template ${templateId} not found`);
+      return;
+    }
+
+    // Get blocked cells for current house type
+    const blockedCells = new Set(getBlockedCells(state.houseType));
+
+    // Generate the template layout
+    const { cells, rooms, doors } = template.generate(
+      state.gridWidth,
+      state.gridHeight,
+      blockedCells
+    );
+
+    // Preserve blocked cells
+    blockedCells.forEach((key) => {
+      cells.set(key, { type: 'blocked' });
+    });
+
+    // Apply the template to the store
+    set({
+      cells,
+      rooms,
+      doors,
+      windows: [], // Clear windows
+      furniture: [], // Clear furniture
       selectedCells: new Set(),
     });
   },

@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState } from 'react';
-import { Leaf, Home, Sofa, ChevronDown, ChevronRight, type LucideIcon } from 'lucide-react';
+import { Home, Sofa, ChevronDown, ChevronRight, Calculator, DollarSign, TrendingUp, type LucideIcon } from 'lucide-react';
 import { useBudgetCalculation } from '../../hooks/useBudgetCalculation';
 import { useDesignStore } from '../../stores/designStore';
 import { useBudgetStore, LEVEL_BUDGET_CAPS } from '../../stores/budgetStore';
@@ -84,7 +84,7 @@ function WallGridIcon({ size = 14, color }: { size?: number; color: string }) {
   );
 }
 
-// Cost row with refined architectural styling
+// Blueprint-style cost row with technical annotation feel
 function CostRow({
   icon: Icon,
   label,
@@ -104,47 +104,46 @@ function CostRow({
 
   return (
     <div className="group relative active:scale-[0.98] transition-transform duration-150">
-      <div className="relative flex items-center gap-3 py-2.5 px-3 -mx-3 rounded-2xl transition-all duration-200 group-hover:bg-primary/[0.02]">
-        {/* Icon with refined border */}
-        <div
-          className="w-9 h-9 rounded-xl flex items-center justify-center transition-all duration-300 group-hover:scale-110 group-hover:rotate-3"
-          style={{
-            backgroundColor: `${color}12`,
-            border: `1px solid ${color}20`
-          }}
-        >
-          <Icon size={14} color={color} strokeWidth={2} />
+      <div className="relative flex items-center gap-2 py-1.5 px-2 -mx-2 rounded-sm transition-all duration-200 group-hover:bg-black/[0.02]">
+        {/* Technical icon indicator */}
+        <div className="w-7 h-7 flex items-center justify-center shrink-0">
+          <Icon size={11} color={color} strokeWidth={2} />
         </div>
 
-        {/* Label and calculation */}
+        {/* Label and calculation - ledger style */}
         <div className="flex-1 min-w-0">
           <div className="flex items-baseline justify-between gap-2">
-            <span className="text-xs font-bold text-primary tracking-wide">
+            <span className="text-[9px] font-mono font-bold text-primary/80 uppercase tracking-wider">
               {label}
             </span>
-            <span className="text-[10px] text-text-muted/60 font-medium tabular-nums font-mono">
-              {rate ? `${quantity}×$${rate}` : `${quantity}`}
+            <span className="text-[8px] text-primary/30 font-medium tabular-nums font-mono">
+              {rate ? `${quantity}×${rate}` : `${quantity}`}
             </span>
           </div>
 
-          {/* Mini progress bar with rounded caps */}
-          <div className="mt-2 h-1.5 bg-primary/5 rounded-full overflow-hidden">
+          {/* Technical progress bar - ruler style */}
+          <div className="mt-1.5 h-1 bg-primary/5 rounded-sm overflow-hidden relative">
+            {/* Ticks on progress bar */}
+            <div className="absolute inset-0 flex">
+              <div className="flex-1 border-r border-primary/5" />
+              <div className="flex-1 border-r border-primary/5" />
+              <div className="flex-1 border-r border-primary/5" />
+              <div className="flex-1" />
+            </div>
             <div
-              className="h-full rounded-full transition-all duration-500 ease-out relative"
+              className="h-full transition-all duration-500 ease-out relative"
               style={{
                 width: `${percentage}%`,
                 backgroundColor: color,
+                opacity: 0.7
               }}
-            >
-              {/* Shine effect */}
-              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent" />
-            </div>
+            />
           </div>
         </div>
 
-        {/* Cost value */}
+        {/* Cost value - ledger column style */}
         <div
-          className="text-base font-bold tabular-nums transition-colors duration-200 min-w-[3rem] text-right"
+          className="text-sm font-mono font-bold tabular-nums transition-colors duration-200 min-w-[2.5rem] text-right shrink-0"
           style={{ color }}
         >
           <AnimatedNumber value={cost} />
@@ -174,11 +173,11 @@ export function BudgetCard() {
 
   const budgetPercentage = budgetCap ? (totalCost / budgetCap) * 100 : 0;
 
-  const getBudgetStatusAccent = () => {
+  const getBudgetStatusColor = () => {
     if (!budgetCap) return '#0B57A4';
     if (isOverBudget) return '#DC2626';
     if (budgetPercentage > 85) return '#F59E0B';
-    return '#10B981';
+    return '#2D5A3D';
   };
 
   const handleLevelSelect = (level: number) => {
@@ -193,7 +192,7 @@ export function BudgetCard() {
   };
 
   const hasCosts = totalArea > 0 || totalPerimeter > 0 || furnitureCount > 0;
-  const accentColor = getBudgetStatusAccent();
+  const accentColor = getBudgetStatusColor();
 
   return (
     <div className="absolute top-16 sm:top-20 left-4 lg:top-24 lg:left-6 z-10 select-none pointer-events-none">
@@ -202,78 +201,99 @@ export function BudgetCard() {
           pointer-events-auto relative
           transition-all duration-500 ease-out
           ${isCollapsed
-            ? 'w-14'
-            : 'w-[calc(100vw-2rem)] sm:w-60 lg:w-72'
+            ? 'w-11'
+            : 'w-[calc(100vw-2rem)] sm:w-56 lg:w-64'
           }
         `}
       >
-        {/* Decorative corner accents - architectural feel */}
+        {/* Blueprint corner markers */}
         {!isCollapsed && (
           <>
-            <div className="absolute -top-px -left-px w-6 h-6 border-t-2 border-l-2 rounded-tl-lg" style={{ borderColor: accentColor }} />
-            <div className="absolute -top-px -right-px w-6 h-6 border-t-2 border-r-2 rounded-tr-lg" style={{ borderColor: accentColor }} />
-            <div className="absolute -bottom-px -left-px w-6 h-6 border-b-2 border-l-2 rounded-bl-lg" style={{ borderColor: accentColor }} />
-            <div className="absolute -bottom-px -right-px w-6 h-6 border-b-2 border-r-2 rounded-br-lg" style={{ borderColor: accentColor }} />
+            {/* Top left corner */}
+            <div className="absolute -top-1 -left-1 w-3 h-3">
+              <div className="absolute top-0 left-0 w-2 h-2 border-l border-t border-black/10" />
+              <div className="absolute top-1 left-1 w-1 h-1 border-l border-t border-black/5" />
+            </div>
+            {/* Top right corner */}
+            <div className="absolute -top-1 -right-1 w-3 h-3">
+              <div className="absolute top-0 right-0 w-2 h-2 border-r border-t border-black/10" />
+              <div className="absolute top-1 right-1 w-1 h-1 border-r border-t border-black/5" />
+            </div>
+            {/* Bottom left corner */}
+            <div className="absolute -bottom-1 -left-1 w-3 h-3">
+              <div className="absolute bottom-0 left-0 w-2 h-2 border-l border-b border-black/10" />
+              <div className="absolute bottom-1 left-1 w-1 h-1 border-l border-b border-black/5" />
+            </div>
+            {/* Bottom right corner */}
+            <div className="absolute -bottom-1 -right-1 w-3 h-3">
+              <div className="absolute bottom-0 right-0 w-2 h-2 border-r border-b border-black/10" />
+              <div className="absolute bottom-1 right-1 w-1 h-1 border-r border-b border-black/5" />
+            </div>
           </>
         )}
 
-        {/* Main card */}
+        {/* Main card - blueprint paper style */}
         <div
           className={`
-            relative bg-surface/90 backdrop-blur-xl
-            border border-white/40
-            shadow-xl shadow-primary/5
+            relative overflow-hidden
             transition-all duration-500 ease-out
-            ${isCollapsed ? 'rounded-2xl' : 'rounded-3xl'}
-            ${isCollapsed ? 'p-3' : 'p-5'}
+            ${isCollapsed ? 'rounded-sm' : 'rounded-sm'}
+            ${isCollapsed ? 'p-2' : 'p-3'}
             ${isOverBudget ? 'animate-pulse-subtle' : ''}
           `}
           style={{
+            backgroundColor: '#F8F6F1',
+            border: '1px solid #E8E4DA',
             boxShadow: isCollapsed
-              ? `0 4px 20px -4px ${accentColor}15`
-              : `0 8px 40px -8px ${accentColor}15`
+              ? '0 2px 8px rgba(0,0,0,0.08)'
+              : '0 4px 16px rgba(0,0,0,0.1)'
           }}
         >
+          {/* Paper texture overlay */}
+          <div className="absolute inset-0 opacity-[0.3] mix-blend-multiply pointer-events-none" style={{
+            backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23noise)'/%3E%3C/svg%3E")`,
+          }} />
+
           {/* Header - always visible */}
-          <div className="flex items-center gap-3">
+          <div className="relative flex items-center gap-2">
             <button
               onClick={() => { setIsCollapsed(!isCollapsed); triggerHaptic('light'); }}
               className="relative shrink-0 active:scale-95 transition-transform"
               aria-label={isCollapsed ? "Expand budget" : "Collapse budget"}
             >
               <div
-                className="w-11 h-11 rounded-xl flex items-center justify-center transition-all duration-300"
+                className="w-9 h-9 rounded-sm flex items-center justify-center transition-all duration-200"
                 style={{
-                  background: `linear-gradient(135deg, ${accentColor}15 0%, ${accentColor}05 100%)`,
-                  border: `1px solid ${accentColor}30`
+                  backgroundColor: budgetEnabled ? `${accentColor}12` : 'rgba(0,0,0,0.03)',
+                  border: `1px solid ${budgetEnabled ? accentColor + '30' : 'rgba(0,0,0,0.08)'}`
                 }}
               >
                 {isCollapsed ? (
-                  <ChevronRight size={18} style={{ color: accentColor }} />
+                  <ChevronRight size={14} style={{ color: accentColor }} strokeWidth={2} />
                 ) : (
-                  <Leaf size={16} style={{ color: accentColor }} strokeWidth={2.5} />
+                  <Calculator size={13} style={{ color: accentColor }} strokeWidth={2} />
                 )}
               </div>
 
               {/* Status indicator */}
               <div
-                className={`absolute -top-1 -right-1 w-3 h-3 rounded-full border-2 border-surface transition-all duration-300 ${
+                className={`absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full border border-[#F8F6F1] transition-all duration-200 ${
                   !budgetEnabled ? 'bg-gray-400' : isOverBudget ? 'bg-red-500 animate-pulse' : 'bg-emerald-500'
                 }`}
-                style={{
-                  boxShadow: `0 0 0 2px ${accentColor}20`
-                }}
               />
             </button>
 
             {!isCollapsed && (
               <>
                 <div className="flex flex-col">
-                  <span className="font-display font-bold tracking-tight text-sm text-primary">
-                    Budget
-                  </span>
-                  <span className="text-[9px] text-text-muted/60 font-medium uppercase tracking-widest">
-                    Materials
+                  <div className="flex items-center gap-1.5">
+                    <DollarSign size={10} className="text-primary/30" strokeWidth={2} />
+                    <span className="font-mono text-[9px] font-bold text-primary/70 uppercase tracking-widest">
+                      Estimate
+                    </span>
+                  </div>
+                  <span className="text-[7px] text-primary/30 font-mono uppercase tracking-wider -mt-0.5">
+                    Material Costs
                   </span>
                 </div>
 
@@ -282,29 +302,29 @@ export function BudgetCard() {
                   <button
                     onClick={() => setShowLevelDropdown(!showLevelDropdown)}
                     className={`
-                      flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider
-                      transition-all duration-200 active:scale-95 border
+                      flex items-center gap-1 px-2 py-1 rounded-sm text-[8px] font-mono font-bold uppercase tracking-wider
+                      transition-all duration-150 active:scale-95 border
                       ${budgetEnabled
-                        ? 'bg-primary/10 text-primary border-primary/20 hover:bg-primary/15'
-                        : 'bg-gray-100 text-gray-500 border-gray-200 hover:bg-gray-200'
+                        ? 'bg-primary/10 text-primary/70 border-primary/20 hover:bg-primary/15'
+                        : 'bg-black/3 text-primary/30 border-black/5 hover:bg-black/5'
                       }
                     `}
                   >
-                    {budgetEnabled ? LEVEL_NAMES[currentLevel] : 'Off'}
-                    <ChevronDown size={12} className={`transition-transform duration-200 ${showLevelDropdown ? 'rotate-180' : ''}`} />
+                    {budgetEnabled ? LEVEL_NAMES[currentLevel] : 'OFF'}
+                    <ChevronDown size={10} className={`transition-transform duration-200 ${showLevelDropdown ? 'rotate-180' : ''}`} />
                   </button>
 
                   {showLevelDropdown && (
-                    <div className="absolute top-full right-0 mt-2 bg-surface/95 backdrop-blur-xl border border-white/50 rounded-2xl shadow-2xl overflow-hidden z-20 min-w-[120px]">
+                    <div className="absolute top-full right-0 mt-1 bg-[#F8F6F1]/98 backdrop-blur-sm border border-[#E8E4DA] rounded-sm shadow-xl overflow-hidden z-20 min-w-[100px]">
                       <button
                         onClick={handleToggleBudget}
                         className={`
-                          w-full px-4 py-2.5 text-left text-[10px] font-bold uppercase tracking-wide
-                          transition-colors border-b border-primary/10
-                          ${!budgetEnabled ? 'bg-primary/10 text-primary' : 'text-text-muted hover:bg-primary/5'}
+                          w-full px-3 py-1.5 text-left text-[8px] font-mono font-bold uppercase tracking-wide
+                          transition-colors border-b border-black/5
+                          ${!budgetEnabled ? 'bg-primary/15 text-primary' : 'text-primary/40 hover:bg-black/3'}
                         `}
                       >
-                        {budgetEnabled ? 'Turn Off' : 'Turn On'}
+                        {budgetEnabled ? 'DISABLE' : 'ENABLE'}
                       </button>
 
                       {budgetEnabled && Object.entries(LEVEL_BUDGET_CAPS).map(([level, cap]) => (
@@ -312,16 +332,16 @@ export function BudgetCard() {
                           key={level}
                           onClick={() => handleLevelSelect(Number(level))}
                           className={`
-                            w-full px-4 py-2.5 text-left transition-colors
-                            flex items-center justify-between gap-3
+                            w-full px-3 py-1.5 text-left transition-colors
+                            flex items-center justify-between gap-2
                             ${currentLevel === Number(level)
                               ? 'bg-primary/10 text-primary font-bold'
-                              : 'text-text-muted hover:bg-primary/5'
+                              : 'text-primary/40 hover:bg-black/3'
                             }
                           `}
                         >
-                          <span className="uppercase tracking-wider text-[10px]">{LEVEL_NAMES[Number(level)]}</span>
-                          <span className="text-[9px] opacity-60 font-mono">${cap}</span>
+                          <span className="uppercase tracking-wider text-[8px]">{LEVEL_NAMES[Number(level)]}</span>
+                          <span className="text-[7px] opacity-50 font-mono">${cap}</span>
                         </button>
                       ))}
                     </div>
@@ -333,11 +353,11 @@ export function BudgetCard() {
             {/* Collapsed total */}
             {isCollapsed && (
               <div className="ml-auto flex flex-col items-end">
-                <span className="text-sm font-display font-bold tracking-tight" style={{ color: accentColor }}>
+                <span className="text-xs font-mono font-bold tracking-tight" style={{ color: accentColor }}>
                   <AnimatedNumber value={totalCost} />
                 </span>
                 {!budgetEnabled && (
-                  <span className="text-[8px] text-text-muted/40 uppercase tracking-wider">Off</span>
+                  <span className="text-[7px] text-primary/20 uppercase tracking-wider font-mono">OFF</span>
                 )}
               </div>
             )}
@@ -346,8 +366,14 @@ export function BudgetCard() {
           {/* Expanded content */}
           {!isCollapsed && (
             <>
-              {/* Cost Breakdown */}
-              <div className="space-y-1 mt-5">
+              {/* Technical divider line */}
+              <div className="relative my-3 h-px bg-black/5">
+                <div className="absolute left-0 -top-px w-2 h-px bg-black/10" />
+                <div className="absolute right-0 -top-px w-2 h-px bg-black/10" />
+              </div>
+
+              {/* Cost Breakdown - ledger style */}
+              <div className="space-y-0.5">
                 <CostRow
                   icon={Home}
                   label="Flooring"
@@ -376,57 +402,63 @@ export function BudgetCard() {
               </div>
 
               {/* Architectural divider */}
-              <div className="relative my-5 flex items-center gap-3">
-                <div className="flex-1 h-px bg-gradient-to-r from-transparent via-primary/20 to-transparent" />
-                <div className="w-1.5 h-1.5 rounded-full bg-primary/20" />
-                <div className="flex-1 h-px bg-gradient-to-r from-transparent via-primary/20 to-transparent" />
+              <div className="relative my-3 flex items-center gap-2">
+                <div className="flex-1 h-px bg-gradient-to-r from-transparent via-black/10 to-transparent" />
+                <div className="w-1 h-1 rounded-full bg-black/10" />
+                <div className="flex-1 h-px bg-gradient-to-r from-transparent via-black/10 to-transparent" />
               </div>
 
-              {/* Total with emphasis */}
+              {/* Total - architectural title block style */}
               <div className="flex items-center justify-between">
                 <div className="flex flex-col">
-                  <span className="text-[10px] font-bold tracking-widest text-text-muted uppercase">
-                    Total
+                  <span className="text-[8px] font-mono font-bold tracking-widest text-primary/40 uppercase">
+                    TOTAL
                   </span>
                   {budgetCap && hasCosts && (
-                    <span className="text-[10px] text-text-muted/50 font-mono mt-0.5">
-                      of ${budgetCap.toLocaleString()}
+                    <span className="text-[7px] text-primary/25 font-mono mt-0.5">
+                      CAP: ${budgetCap.toLocaleString()}
                     </span>
                   )}
                 </div>
                 <div
-                  className="text-xl font-display font-bold tracking-tight transition-colors duration-300"
+                  className="text-lg font-mono font-bold tracking-tight transition-colors duration-300"
                   style={{ color: accentColor }}
                 >
                   <AnimatedNumber value={totalCost} />
                 </div>
               </div>
 
-              {/* Budget progress bar */}
+              {/* Budget progress bar - technical gauge style */}
               {budgetCap && hasCosts && (
-                <div className="mt-4">
-                  <div className="h-2 bg-primary/5 rounded-full overflow-hidden">
+                <div className="mt-3">
+                  {/* Gauge container */}
+                  <div className="relative h-2 bg-black/5 rounded-sm overflow-hidden">
+                    {/* Ticks */}
+                    <div className="absolute inset-0 flex">
+                      {[...Array(10)].map((_, i) => (
+                        <div key={i} className="flex-1 border-r border-black/5" />
+                      ))}
+                    </div>
                     <div
-                      className="h-full rounded-full transition-all duration-500 ease-out relative overflow-hidden"
+                      className="h-full transition-all duration-500 ease-out relative"
                       style={{
                         width: `${Math.min(budgetPercentage, 100)}%`,
                         background: isOverBudget
                           ? 'linear-gradient(90deg, #DC2626 0%, #EF4444 100%)'
                           : budgetPercentage > 85
                             ? 'linear-gradient(90deg, #F59E0B 0%, #FBBF24 100%)'
-                            : 'linear-gradient(90deg, #10B981 0%, #34D399 100%)'
+                            : 'linear-gradient(90deg, #2D5A3D 0%, #3D7A4D 100%)',
+                        opacity: 0.8
                       }}
-                    >
-                      {/* Animated shine */}
-                      <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent animate-shimmer" />
-                    </div>
+                    />
                   </div>
-                  <div className="flex justify-between mt-2">
-                    <span className="text-[9px] text-text-muted/50 font-medium uppercase tracking-wider">
-                      {budgetPercentage.toFixed(0)}% used
+                  <div className="flex justify-between mt-1.5">
+                    <span className="text-[7px] text-primary/30 font-medium font-mono uppercase tracking-wider">
+                      {budgetPercentage.toFixed(0)}% USED
                     </span>
                     {isOverBudget && (
-                      <span className="text-[9px] text-red-500 font-bold font-mono">
+                      <span className="text-[7px] text-red-600 font-bold font-mono flex items-center gap-0.5">
+                        <TrendingUp size={8} />
                         +${(totalCost - budgetCap).toLocaleString()}
                       </span>
                     )}
@@ -438,18 +470,11 @@ export function BudgetCard() {
         </div>
       </div>
 
-      {/* Custom shimmer animation */}
+      {/* Custom animations */}
       <style>{`
-        @keyframes shimmer {
-          0% { transform: translateX(-100%); }
-          100% { transform: translateX(100%); }
-        }
-        .animate-shimmer {
-          animation: shimmer 2s infinite;
-        }
         @keyframes pulse-subtle {
           0%, 100% { opacity: 1; }
-          50% { opacity: 0.92; }
+          50% { opacity: 0.95; }
         }
         .animate-pulse-subtle {
           animation: pulse-subtle 2s ease-in-out infinite;

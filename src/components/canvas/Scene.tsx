@@ -7,6 +7,7 @@ import { MathChallenge3D } from './MathChallenge3D';
 import { BlueprintLabels } from './BlueprintLabels';
 import { useDesignStore } from '../../stores/designStore';
 import { useToolStore } from '../../stores/toolStore';
+import { useSelectionStore } from '../../stores/selectionStore';
 
 // Haptic feedback helper
 const triggerHaptic = (type: 'light' | 'medium' | 'heavy' = 'light') => {
@@ -19,10 +20,11 @@ const triggerHaptic = (type: 'light' | 'medium' | 'heavy' = 'light') => {
 function SceneContent() {
   const { gridWidth, gridHeight, furniture } = useDesignStore();
   const { currentTool } = useToolStore();
+  const { isDragging } = useSelectionStore();
   const controlsRef = useRef<any>(null);
 
-  // Camera only moves when in "select" mode
-  const cameraEnabled = currentTool === 'select';
+  // Camera only moves when in "select" mode AND not dragging an item
+  const cameraEnabled = currentTool === 'select' && !isDragging;
 
   // Touch gesture detection for haptic feedback
   useEffect(() => {

@@ -4,6 +4,7 @@ import { useBudgetCalculation } from '../../hooks/useBudgetCalculation';
 import { useDesignStore } from '../../stores/designStore';
 import { useBudgetStore, LEVEL_BUDGET_CAPS } from '../../stores/budgetStore';
 import { FLOORING_RATE, WALL_RATE } from '../../constants/materials';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 
 const LEVEL_NAMES: Record<number, string> = {
   1: 'Starter',
@@ -154,8 +155,14 @@ export function BudgetCard() {
   const furniture = useDesignStore((state) => state.furniture);
   const { currentLevel, setLevel, budgetEnabled, toggleBudgetEnabled } = useBudgetStore();
   const [showLevelDropdown, setShowLevelDropdown] = useState(false);
-  // Start collapsed on mobile (< 640px) for better UX
-  const [isCollapsed, setIsCollapsed] = useState(() => window.innerWidth < 640);
+  // Start collapsed on mobile (< 640px) for better UX - SSR-safe
+  const isMobile = useMediaQuery('(max-width: 639px)');
+  const [isCollapsed, setIsCollapsed] = useState(true); // Default to collapsed to match mobile-first approach
+
+  // Sync collapsed state with mobile breakpoint
+  useEffect(() => {
+    setIsCollapsed(isMobile);
+  }, [isMobile]);
 
   const totalArea = rooms.reduce((sum, room) => sum + room.area, 0);
   const totalPerimeter = rooms.reduce((sum, room) => sum + room.perimeter, 0);

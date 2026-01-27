@@ -1,6 +1,7 @@
-import { useState, lazy, Suspense } from "react";
+import { useState, lazy, Suspense, useEffect } from "react";
 import { useGameStateStore } from "./stores/gameStateStore";
 import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
+import { useAutoSave } from "./hooks/useAutoSave";
 import { SceneLoader } from "./components/canvas/SceneLoader";
 
 const Scene = lazy(() => import("./components/canvas/Scene").then(m => ({ default: m.Scene })));
@@ -15,15 +16,39 @@ import { MathChallenge } from "./components/ui/MathChallenge";
 import { TutorialOverlay } from "./components/ui/TutorialOverlay";
 import { OnboardingOverlay } from "./components/ui/OnboardingOverlay";
 import { BudgetCard } from "./components/ui/BudgetCard";
+import { SaveLoadPanel } from "./components/ui/SaveLoadPanel";
 import { Agentation } from "agentation";
 
 function App() {
   const { gameState } = useGameStateStore();
   const [isQuestionCreatorOpen, setIsQuestionCreatorOpen] = useState(false);
   const [isMathChallengeOpen, setIsMathChallengeOpen] = useState(false);
+  const [isSaveLoadOpen, setIsSaveLoadOpen] = useState(false);
+  const [lastSaveStatus, setLastSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
 
   // Enable keyboard shortcuts
   useKeyboardShortcuts();
+
+  // Enable auto-save when in playing state
+  const { restoreAutoSave } = useAutoSave({
+    enabled: gameState === 'playing',
+    onSave: (success) => {
+      if (success) {
+        setLastSaveStatus('saved');
+        setTimeout(() => setLastSaveStatus('idle'), 2000);
+      }
+    },
+  });
+
+  // Restore auto-save on mount
+  useEffect(() => {
+    if (gameState === 'playing') {
+      const restored = restoreAutoSave();
+      if (restored) {
+        console.log('Restored auto-saved design');
+      }
+    }
+  }, [gameState, restoreAutoSave]);
 
   if (gameState === "menu") {
     return <Menu />;
@@ -44,10 +69,16 @@ function App() {
       <BottomBar
         onOpenQuestionCreator={() => setIsQuestionCreatorOpen(true)}
         onOpenMathChallenge={() => setIsMathChallengeOpen(true)}
+        onOpenSaveLoad={() => setIsSaveLoadOpen(true)}
       />
 
       {/* Modals */}
       <PauseOverlay />
+      <SaveLoadPanel
+        isOpen={isSaveLoadOpen}
+        onClose={() => setIsSaveLoadOpen(false)}
+        lastSaveStatus={lastSaveStatus}
+      />
       <QuestionCreator
         isOpen={isQuestionCreatorOpen}
         onClose={() => setIsQuestionCreatorOpen(false)}

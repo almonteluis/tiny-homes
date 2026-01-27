@@ -1,4 +1,4 @@
-import { Calculator, Users, Download, GraduationCap, AlertCircle } from 'lucide-react';
+import { Calculator, Users, Download, Save, GraduationCap, AlertCircle } from 'lucide-react';
 import { useDesignStore } from '../../stores/designStore';
 import { useBudgetCalculation } from '../../hooks/useBudgetCalculation';
 import { downloadDesign, saveDesign } from '../../utils/storage';
@@ -6,9 +6,10 @@ import { downloadDesign, saveDesign } from '../../utils/storage';
 interface BottomBarProps {
   onOpenQuestionCreator: () => void;
   onOpenMathChallenge: () => void;
+  onOpenSaveLoad?: () => void;
 }
 
-export function BottomBar({ onOpenQuestionCreator, onOpenMathChallenge }: BottomBarProps) {
+export function BottomBar({ onOpenQuestionCreator, onOpenMathChallenge, onOpenSaveLoad }: BottomBarProps) {
   const { rooms, houseType, cells, furniture, doors, windows } = useDesignStore();
   const { isOverBudget, budgetCap } = useBudgetCalculation();
 
@@ -83,6 +84,17 @@ export function BottomBar({ onOpenQuestionCreator, onOpenMathChallenge }: Bottom
         >
           <Calculator size={18} />
         </button>
+
+        {/* Save/Load Button */}
+        {onOpenSaveLoad && (
+          <button
+            onClick={onOpenSaveLoad}
+            title="Save / Load Design"
+            className="p-2.5 text-primary/70 hover:text-primary hover:bg-primary/5 transition-colors"
+          >
+            <Save size={18} />
+          </button>
+        )}
 
         {/* Find Partner Button */}
         <button

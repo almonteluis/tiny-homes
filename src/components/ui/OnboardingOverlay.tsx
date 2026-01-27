@@ -86,7 +86,7 @@ export function OnboardingOverlay() {
       }, 400);
       return () => clearTimeout(timer);
     }
-  }, [onboardingStep, wallCount, setOnboardingStep]);
+  }, [onboardingStep, wallCount]);
 
   // Auto-advance from select-fill to fill-room when fill tool is selected
   useEffect(() => {
@@ -94,7 +94,7 @@ export function OnboardingOverlay() {
       setOnboardingStep("fill-room");
       triggerHaptic('medium');
     }
-  }, [onboardingStep, currentTool, setOnboardingStep]);
+  }, [onboardingStep, currentTool]);
 
   // Auto-advance to complete when first room is created
   useEffect(() => {
@@ -103,7 +103,7 @@ export function OnboardingOverlay() {
       setShowCelebration(true);
       triggerHaptic('medium');
     }
-  }, [onboardingStep, rooms.length, setOnboardingStep]);
+  }, [onboardingStep, rooms.length]);
 
   // Auto-dismiss after completion (reduced time for better UX)
   useEffect(() => {
@@ -113,7 +113,7 @@ export function OnboardingOverlay() {
       }, 3000);
       return () => clearTimeout(timer);
     }
-  }, [onboardingStep, completeOnboarding]);
+  }, [onboardingStep]);
 
   if (!onboardingStep || showTutorial) return null;
 

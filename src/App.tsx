@@ -1,12 +1,15 @@
-import { useState, lazy, Suspense, useEffect } from "react";
+import { useState, lazy, Suspense } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { useGameStateStore } from "./stores/gameStateStore";
+import { Menu } from "./components/ui/Menu";
+import { FloorplanTemplateSelector } from "./components/ui/FloorplanTemplateSelector";
+import { SceneLoader } from "./components/canvas/SceneLoader";
 import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
 import { useAutoSave } from "./hooks/useAutoSave";
-import { loadAutoSave } from "./utils/persistence";
-import { SceneLoader } from "./components/canvas/SceneLoader";
+import { X } from "lucide-react";
+import type { HouseType } from "./types";
 
 const Scene = lazy(() => import("./components/canvas/Scene").then(m => ({ default: m.Scene })));
-import { Menu } from "./components/ui/Menu";
 import { Toolbar } from "./components/ui/Toolbar";
 import { ControlsHint } from "./components/ui/ControlsHint";
 import { Header } from "./components/ui/Header";
@@ -14,31 +17,166 @@ import { PauseOverlay } from "./components/ui/PauseOverlay";
 import { BottomBar } from "./components/ui/BottomBar";
 import { QuestionCreator } from "./components/ui/QuestionCreator";
 import { MathChallenge } from "./components/ui/MathChallenge";
-import { TutorialOverlay } from "./components/ui/TutorialOverlay";
 import { OnboardingOverlay } from "./components/ui/OnboardingOverlay";
 import { BudgetCard } from "./components/ui/BudgetCard";
 import { SaveLoadPanel } from "./components/ui/SaveLoadPanel";
 import { MobileToolbar } from "./components/ui/MobileToolbar";
 import { Agentation } from "agentation";
 
-function App() {
-  const { gameState, selectedHouseType } = useGameStateStore();
+// Transition variants for consistent animations
+const transitionVariants = {
+  // Fade and slide up for entering screens
+  fadeUp: {
+    initial: { opacity: 0, y: 20 },
+    animate: { opacity: 1, y: 0 },
+    exit: { opacity: 0, y: -20 }
+  },
+  // Scale and fade for blueprint reveal effect
+  blueprintReveal: {
+    initial: { opacity: 0, scale: 0.95 },
+    animate: { opacity: 1, scale: 1 },
+    exit: { opacity: 0, scale: 1.02 }
+  },
+  // Zoom effect for entering canvas
+  zoomIn: {
+    initial: { opacity: 0, scale: 1.1 },
+    animate: { opacity: 1, scale: 1 },
+    exit: { opacity: 0, scale: 0.95 }
+  }
+};
+
+// Page transition config
+const pageTransition = {
+  duration: 0.4,
+  ease: [0.4, 0, 0.2, 1] as const
+};
+
+// Progress Step Component
+function ProgressStep({
+  step,
+  current,
+  label
+}: {
+  step: number;
+  current: number;
+  label: string;
+}) {
+  const isActive = step === current;
+  const isPast = step < current;
+
+  return (
+    <div className="flex items-center gap-2">
+      <div className={`
+        w-8 h-8 rounded-full border-2 flex items-center justify-center transition-all duration-300
+        ${isActive
+          ? 'bg-white border-white text-[#1e3a8a]'
+          : isPast
+            ? 'bg-white/20 border-white/40 text-white/60'
+            : 'bg-transparent border-white/30 text-white/40'
+        }
+      `}>
+        {isPast ? (
+          <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="3">
+            <path d="M5 13l4 4L19 7" />
+          </svg>
+        ) : (
+          <span className="text-xs font-bold">{step}</span>
+        )}
+      </div>
+      <span className={`
+        text-xs font-mono uppercase tracking-wider transition-colors duration-300
+        ${isActive || isPast ? 'text-white' : 'text-white/40'}
+      `}>
+        {label}
+      </span>
+    </div>
+  );
+}
+
+// Close Button for going back
+function BackButton({
+  onClick,
+  label = "Go back"
+}: {
+  onClick: () => void;
+  label?: string;
+}) {
+  return (
+    <motion.button
+      initial={{ opacity: 0, x: -20 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, x: -20 }}
+      onClick={onClick}
+      aria-label={label}
+      className="absolute top-4 left-4 z-50 p-2 rounded-full bg-white/10 hover:bg-white/20
+        border border-white/20 transition-all duration-300 group"
+    >
+      <X size={20} className="text-white group-hover:scale-110 transition-transform" />
+    </motion.button>
+  );
+}
+
+// Screen 1: House Type Selection
+function HouseTypeScreen({ onNext }: { onNext: (type: string) => void }) {
+  return (
+    <motion.div
+      key="house-selection"
+      variants={transitionVariants.fadeUp}
+      initial="initial"
+      animate="animate"
+      exit="exit"
+      transition={pageTransition}
+      className="fixed inset-0"
+    >
+      <Menu onSelectHouse={onNext} />
+    </motion.div>
+  );
+}
+
+// Screen 2: Template Selection with Back button
+function TemplateScreen({
+  onBack,
+  onNext,
+  selectedHouseType
+}: {
+  onBack: () => void;
+  onNext: (templateId?: string) => void;
+  selectedHouseType: HouseType | null;
+}) {
+  return (
+    <motion.div
+      key="template-selection"
+      variants={transitionVariants.blueprintReveal}
+      initial="initial"
+      animate="animate"
+      exit="exit"
+      transition={pageTransition}
+      className="fixed inset-0 z-40"
+    >
+      <BackButton onClick={onBack} />
+      <FloorplanTemplateSelector
+        onSelectTemplate={onNext}
+        selectedHouseType={selectedHouseType}
+      />
+    </motion.div>
+  );
+}
+
+// Canvas Screen
+function CanvasScreen() {
   const [isQuestionCreatorOpen, setIsQuestionCreatorOpen] = useState(false);
   const [isMathChallengeOpen, setIsMathChallengeOpen] = useState(false);
   const [isSaveLoadOpen, setIsSaveLoadOpen] = useState(false);
   const [lastSaveStatus, setLastSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
 
   const handleQuestionCreated = () => {
-    // Automatically open the math challenge when a question is created
     setIsMathChallengeOpen(true);
   };
 
-  // Enable keyboard shortcuts
   useKeyboardShortcuts();
 
-  // Enable auto-save when in playing state
-  const { restoreAutoSave } = useAutoSave({
-    enabled: gameState === 'playing',
+  useAutoSave({
+    enabled: true,
     onSave: (success) => {
       if (success) {
         setLastSaveStatus('saved');
@@ -47,42 +185,25 @@ function App() {
     },
   });
 
-  // Restore auto-save on mount (but not when starting fresh from menu)
-  useEffect(() => {
-    if (gameState === 'playing') {
-      const saved = loadAutoSave();
-      // Only restore if we have a saved design that matches current house type
-      // This prevents overwriting a fresh template selection with stale data
-      if (saved && saved.gameState.selectedHouseType === selectedHouseType) {
-        const restored = restoreAutoSave();
-        if (restored) {
-          console.log('Restored auto-saved design');
-        }
-      }
-    }
-  }, [gameState, restoreAutoSave, selectedHouseType]);
-
-  if (gameState === "menu") {
-    return <Menu />;
-  }
-
   return (
-    <div className="w-full h-full relative bg-background">
-      {/* 3D Canvas - Lazy loaded for code splitting */}
+    <motion.div
+      key="canvas"
+      variants={transitionVariants.zoomIn}
+      initial="initial"
+      animate="animate"
+      className="w-full h-full relative bg-background"
+    >
       <Suspense fallback={<SceneLoader />}>
         <Scene />
       </Suspense>
 
-      {/* UI Overlays */}
       <Header />
       <BudgetCard />
 
-      {/* Desktop toolbar - hidden on mobile */}
       <nav className="hidden lg:block" aria-label="Design tools">
         <Toolbar />
       </nav>
 
-      {/* Mobile toolbar - shown only on mobile */}
       <div className="lg:hidden">
         <MobileToolbar />
       </div>
@@ -94,7 +215,6 @@ function App() {
         onOpenSaveLoad={() => setIsSaveLoadOpen(true)}
       />
 
-      {/* Modals */}
       <PauseOverlay />
       <SaveLoadPanel
         isOpen={isSaveLoadOpen}
@@ -110,9 +230,82 @@ function App() {
         isOpen={isMathChallengeOpen}
         onClose={() => setIsMathChallengeOpen(false)}
       />
-      <TutorialOverlay />
       <OnboardingOverlay />
       <Agentation />
+    </motion.div>
+  );
+}
+
+function App() {
+  const { gameState } = useGameStateStore();
+
+  // Local state for tracking current selection step
+  const [pendingHouseType, setPendingHouseType] = useState<HouseType | null>(null);
+  const [showTemplate, setShowTemplate] = useState(false);
+
+  // Handle house type selection with smooth transition
+  const handleSelectHouse = (type: string) => {
+    setPendingHouseType(type as HouseType);
+    setShowTemplate(true);
+  };
+
+  // Handle going back from template selection
+  const handleBackToHouses = () => {
+    setShowTemplate(false);
+    setPendingHouseType(null);
+  };
+
+  // Handle template selection - transition to canvas
+  const handleSelectTemplate = (_templateId?: string) => {
+    // Template is applied by FloorplanTemplateSelector component
+    // Just trigger the state change here
+    if (!pendingHouseType) return;
+  };
+
+  return (
+    <div className="w-full h-full relative overflow-hidden">
+      {/* Animated Progress Indicator */}
+      <AnimatePresence>
+        {(gameState === 'menu' || showTemplate) && (
+          <motion.div
+            key="progress"
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            className="fixed top-0 left-0 right-0 z-50 flex justify-center py-3 pointer-events-none"
+            style={{
+              background: 'linear-gradient(to bottom, rgba(30, 58, 138, 0.95) 0%, transparent 100%)'
+            }}
+          >
+            <div className="flex items-center gap-6">
+              <ProgressStep step={1} current={showTemplate ? 2 : 1} label="Structure" />
+              <div className="w-12 h-px bg-white/20" />
+              <ProgressStep step={2} current={showTemplate ? 2 : 1} label="Layout" />
+              <div className="w-12 h-px bg-white/20" />
+              <ProgressStep step={3} current={gameState === 'playing' ? 3 : 1} label="Design" />
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Animated Screen Transitions */}
+      <AnimatePresence mode="wait">
+        {gameState === 'menu' && !showTemplate && (
+          <HouseTypeScreen onNext={handleSelectHouse} />
+        )}
+
+        {gameState === 'menu' && showTemplate && (
+          <TemplateScreen
+            onBack={handleBackToHouses}
+            onNext={handleSelectTemplate}
+            selectedHouseType={pendingHouseType}
+          />
+        )}
+
+        {gameState === 'playing' && (
+          <CanvasScreen />
+        )}
+      </AnimatePresence>
     </div>
   );
 }

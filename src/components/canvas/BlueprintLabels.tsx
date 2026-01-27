@@ -2,6 +2,59 @@ import { Html } from '@react-three/drei';
 import { useDesignStore } from '../../stores/designStore';
 import { useMemo } from 'react';
 
+// Approximate label size in 3D world units for collision detection
+const LABEL_WIDTH = 2.5;
+const LABEL_HEIGHT = 1.5;
+
+interface LabelPosition {
+    roomId: string;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+}
+
+function checkCollision(a: LabelPosition, b: LabelPosition): boolean {
+    const dx = Math.abs(a.x - b.x);
+    const dy = Math.abs(a.y - b.y);
+    return dx < (a.width + b.width) / 2 + 0.5 && dy < (a.height + b.height) / 2 + 0.5;
+}
+
+function resolveCollision(
+    positions: LabelPosition[],
+    index: number
+): void {
+    const current = positions[index];
+    let maxIterations = 10;
+    let iteration = 0;
+
+    while (iteration < maxIterations) {
+        let hasCollision = false;
+
+        for (let i = 0; i < positions.length; i++) {
+            if (i === index) continue;
+
+            const other = positions[i];
+            if (checkCollision(current, other)) {
+                hasCollision = true;
+
+                // Calculate direction from other to current
+                const dx = current.x - other.x;
+                const dy = current.y - other.y;
+                const distance = Math.sqrt(dx * dx + dy * dy) || 1;
+
+                // Push current label away from the colliding label
+                const pushStrength = 0.5;
+                current.x += (dx / distance) * pushStrength;
+                current.y += (dy / distance) * pushStrength;
+            }
+        }
+
+        if (!hasCollision) break;
+        iteration++;
+    }
+}
+
 export function BlueprintLabels() {
     const { rooms, gridWidth, gridHeight } = useDesignStore();
 
@@ -11,46 +64,55 @@ export function BlueprintLabels() {
         y: gridHeight / 2
     }), [gridWidth, gridHeight]);
 
+    // Calculate all label positions with collision resolution
+    const labelPositions = useMemo(() => {
+        const positions: LabelPosition[] = [];
+
+        // First pass: calculate initial positions using bounding boxes
+        for (const room of rooms) {
+            if (room.cells.length === 0) continue;
+
+            let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+            room.cells.forEach((key) => {
+                const [x, y] = key.split(',').map(Number);
+                minX = Math.min(minX, x);
+                maxX = Math.max(maxX, x);
+                minY = Math.min(minY, y);
+                maxY = Math.max(maxY, y);
+            });
+
+            // Start with bounding box center
+            const centerX = (minX + maxX) / 2 + 0.5;
+            const centerY = (minY + maxY) / 2 + 0.5;
+
+            positions.push({
+                roomId: room.id,
+                x: centerX,
+                y: centerY,
+                width: LABEL_WIDTH,
+                height: LABEL_HEIGHT
+            });
+        }
+
+        // Second pass: resolve collisions by pushing labels apart
+        for (let i = 0; i < positions.length; i++) {
+            resolveCollision(positions, i);
+        }
+
+        return positions;
+    }, [rooms, gridCenter]);
+
     return (
         <group>
             {rooms.map((room) => {
                 if (room.cells.length === 0) return null;
 
-                // Calculate bounding box for more stable positioning
-                let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-                room.cells.forEach((key) => {
-                    const [x, y] = key.split(',').map(Number);
-                    minX = Math.min(minX, x);
-                    maxX = Math.max(maxX, x);
-                    minY = Math.min(minY, y);
-                    maxY = Math.max(maxY, y);
-                });
-
-                // Center of bounding box
-                const centerX = (minX + maxX) / 2 + 0.5;
-                const centerY = (minY + maxY) / 2 + 0.5;
-
-                // Calculate smart offset based on room position relative to grid center
-                // This pushes labels away from each other towards the edges of their rooms
-                const offsetStrength = 0.25;
-                const offsetX = (centerX - gridCenter.x) * offsetStrength;
-                const offsetY = (centerY - gridCenter.y) * offsetStrength;
-
-                // Clamp offset to room bounds (don't push label outside room)
-                const roomHalfWidth = (maxX - minX + 1) / 2;
-                const roomHalfHeight = (maxY - minY + 1) / 2;
-                const clampedOffsetX = Math.max(-roomHalfWidth * 0.4, Math.min(roomHalfWidth * 0.4, offsetX));
-                const clampedOffsetY = Math.max(-roomHalfHeight * 0.4, Math.min(roomHalfHeight * 0.4, offsetY));
-
-                const finalX = centerX + clampedOffsetX;
-                const finalY = centerY + clampedOffsetY;
+                const labelPos = labelPositions.find(p => p.roomId === room.id);
+                if (!labelPos) return null;
 
                 const displayName = room.label || "ROOM";
-
-                // Scale label size based on room area for better proportion
-                const roomArea = room.area;
-                const isSmallRoom = roomArea < 15;
-                const isLargeRoom = roomArea > 50;
+                const isSmallRoom = room.area < 15;
+                const isLargeRoom = room.area > 50;
 
                 const dotClass = isSmallRoom
                     ? "w-1 h-1 mb-1 bg-white rounded-full shadow-[0_0_4px_black]"
@@ -69,16 +131,13 @@ export function BlueprintLabels() {
                 return (
                     <Html
                         key={room.id}
-                        position={[finalX, 0.5, finalY]}
+                        position={[labelPos.x, 0.5, labelPos.y]}
                         zIndexRange={[50, 0]}
                         style={{ pointerEvents: 'none' }}
                         center
                     >
                         <div className="flex flex-col items-center opacity-90 select-none">
-                            {/* Technical Crosshair/Dot */}
                             <div className={dotClass} />
-
-                            {/* Label Container */}
                             <div className="flex flex-col items-center text-center">
                                 <span className={nameClass}>
                                     {displayName}

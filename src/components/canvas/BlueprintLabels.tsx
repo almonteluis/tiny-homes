@@ -3,8 +3,9 @@ import { useDesignStore } from '../../stores/designStore';
 import { useMemo } from 'react';
 
 // Approximate label size in 3D world units for collision detection
-const LABEL_WIDTH = 2.5;
-const LABEL_HEIGHT = 1.5;
+// Increased to account for visual label size including padding
+const LABEL_WIDTH = 4;
+const LABEL_HEIGHT = 2.5;
 
 interface LabelPosition {
     roomId: string;
@@ -25,7 +26,7 @@ function resolveCollision(
     index: number
 ): void {
     const current = positions[index];
-    let maxIterations = 10;
+    let maxIterations = 20;
     let iteration = 0;
 
     while (iteration < maxIterations) {
@@ -44,7 +45,7 @@ function resolveCollision(
                 const distance = Math.sqrt(dx * dx + dy * dy) || 1;
 
                 // Push current label away from the colliding label
-                const pushStrength = 0.5;
+                const pushStrength = 1.2;
                 current.x += (dx / distance) * pushStrength;
                 current.y += (dy / distance) * pushStrength;
             }

@@ -18,16 +18,17 @@ export function PauseOverlay() {
             onClick={resumeGame}
             className="flex items-center justify-center gap-3 w-full py-4 bg-primary text-white
               rounded-xl font-semibold hover:bg-primary/90 transition-colors cursor-pointer"
+            aria-label="Resume game"
           >
-            <Play size={24} />
+            <Play size={24} aria-hidden="true" />
             Resume
           </button>
 
           <button
             className="flex items-center justify-center gap-3 w-full py-4 bg-success text-white
               rounded-xl font-semibold hover:bg-success/90 transition-colors cursor-pointer"
-          >
-            <Save size={24} />
+            >
+            <Save size={24} aria-hidden="true" />
             Save Design
           </button>
 
@@ -38,8 +39,9 @@ export function PauseOverlay() {
             }}
             className="flex items-center justify-center gap-3 w-full py-4 bg-white text-text-primary
               border-2 border-gray-200 rounded-xl font-semibold hover:bg-gray-50 transition-colors cursor-pointer"
+            aria-label="View tutorial"
           >
-            <HelpCircle size={24} />
+            <HelpCircle size={24} aria-hidden="true" />
             Tutorial
           </button>
 
@@ -47,8 +49,9 @@ export function PauseOverlay() {
             onClick={returnToMenu}
             className="flex items-center justify-center gap-3 w-full py-4 bg-white text-danger
               border-2 border-danger rounded-xl font-semibold hover:bg-danger/10 transition-colors cursor-pointer"
+            aria-label="Exit to main menu"
           >
-            <Home size={24} />
+            <Home size={24} aria-hidden="true" />
             Exit to Menu
           </button>
         </div>

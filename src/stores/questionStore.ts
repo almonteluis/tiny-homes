@@ -33,6 +33,7 @@ interface QuestionStore {
 
   // Actions
   startChallenge: (rooms: Room[]) => void;
+  addCustomQuestion: (room: Room, type: 'area' | 'perimeter') => void;
   submitAnswer: (questionIndex: number, answer: number) => void;
   toggleHint: (questionIndex: number) => void;
   nextQuestion: () => void;
@@ -205,5 +206,47 @@ export const useQuestionStore = create<QuestionStore>((set, get) => ({
 
   resetChallenge: () => {
     set({ currentChallenge: null });
+  },
+
+  addCustomQuestion: (room, type) => {
+    const { currentChallenge } = get();
+
+    // Generate the custom question
+    const roomIndex = 0; // Custom questions are single room focused
+    const newQuestion = type === 'area'
+      ? generateAreaQuestion(room, roomIndex)
+      : generatePerimeterQuestion(room, roomIndex);
+
+    // Update the prompt to be more concise for custom questions
+    newQuestion.prompt = type === 'area'
+      ? `What is the area of this ${room.label?.toLowerCase() || 'room'}?`
+      : `What is the perimeter of this ${room.label?.toLowerCase() || 'room'}?`;
+
+    if (!currentChallenge) {
+      // Start a new challenge with this single question
+      const challenge: MathChallenge = {
+        id: `custom_challenge_${Date.now()}`,
+        questions: [newQuestion],
+        currentQuestionIndex: 0,
+        isComplete: false,
+        score: 0,
+        totalQuestions: 1,
+        startedAt: Date.now(),
+        completedAt: null,
+      };
+
+      set({ currentChallenge: challenge });
+    } else {
+      // Add question to existing challenge
+      const updatedQuestions = [...currentChallenge.questions, newQuestion];
+
+      set({
+        currentChallenge: {
+          ...currentChallenge,
+          questions: updatedQuestions,
+          totalQuestions: updatedQuestions.length,
+        },
+      });
+    }
   },
 }));

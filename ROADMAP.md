@@ -21,106 +21,71 @@ Future features and enhancements for the tiny homes budget builder.
 - [x] Error handling (ErrorBoundary, ErrorFallback)
 - [x] Utility hooks (useAutoSave, useErrorHandler, useMediaQuery, useTouchGestures)
 
+### Phase 3: Material Selection Panel
+- [x] `src/constants/materialQuality.ts` — Material tier system
+- [x] `src/stores/materialStore.ts` — Quality state management
+- [x] `src/components/ui/MaterialPanel.tsx` — UI component with swatches
+- [x] Material quality multipliers (standard 1.0x, premium 1.5x, luxury 2.5x)
+- [x] Cost comparison display with real-time updates
+- [x] Visual preview swatches for flooring and walls
+
+### Phase 4: Achievements & Rewards
+- [x] `src/stores/achievementStore.ts` — Achievement tracking with localStorage persistence
+- [x] `src/components/ui/AchievementToast.tsx` — Unlock notifications
+- [x] `src/components/ui/AchievementPanel.tsx` — Achievement gallery with progress
+- [x] Five achievements implemented (Penny Pincher, Luxury Living, Minimalist, Space Optimizer, Eco Warrior)
+- [x] Progress tracking for incremental achievements
+- [x] Filter system (all/unlocked/locked)
+
 ---
 
 ## 🚧 In Progress
 
-### Phase 3: Material Selection Panel
-
-Add a material picker that lets users choose between quality tiers, affecting both cost and visual appearance.
-
-**Foundation Complete:**
-- [x] `src/constants/materialQuality.ts` — Material tier system
-- [x] `src/stores/materialStore.ts` — Quality state management
-- [x] Material quality multipliers (standard 1.0x, premium 1.5x, luxury 2.5x)
-
-**Remaining Work:**
-- [ ] Create `src/components/ui/MaterialPanel.tsx` — UI component
-- [ ] Update `src/hooks/useBudgetCalculation.ts` with material multipliers
-- [ ] Update `src/components/ui/BudgetCard.tsx` to display quality badges
-- [ ] Integrate MaterialPanel into UI toolbar
-- [ ] Update 3D scene to apply material colors to floor/wall meshes
-
-### New Files (to be created)
-```
-src/components/ui/MaterialPanel.tsx   # Pop-out material picker (follow ColorPanel pattern)
-```
-
-### Store Updates (`materialStore.ts` - already created)
-```typescript
-selectedFlooringType: 'standard' | 'premium' | 'luxury'
-selectedWallType: 'basic' | 'insulated' | 'premium'
-setFlooringType(type): void
-setWallType(type): void
-```
-
-### Material Tiers
-| Category | Tier      | Rate      | Visual                |
-|----------|-----------|-----------|----------------------|
-| Flooring | Standard  | $2/sq ft  | Light wood texture   |
-| Flooring | Premium   | $5/sq ft  | Rich hardwood        |
-| Flooring | Luxury    | $12/sq ft | Marble/stone         |
-| Walls    | Basic     | $5/lin ft | Painted drywall      |
-| Walls    | Insulated | $8/lin ft | Textured + thicker   |
-| Walls    | Premium   | $15/lin ft| Wood paneling        |
-
-### UI Design
-- Slide-out panel from BudgetCard or dedicated button
-- Visual preview swatches for each material
-- Cost comparison showing price difference
-- Real-time update to total when selection changes
+### Phase 5: Enhanced Onboarding & Mobile Copy
+- [x] Psychology-driven mobile copy for better engagement
+- [x] Improved onboarding overlay
+- [ ] Fine-tune mobile touch interactions
+- [ ] A/B test copy variations
 
 ---
 
-## Phase 4: Achievements & Rewards
+## 📋 Planned (Not Started)
 
-Gamify the budget system with unlockable achievements.
-
-### Achievement Ideas
-- **Penny Pincher**: Complete a challenge under 50% budget
-- **Luxury Living**: Use only premium materials
-- **Minimalist**: Complete with < 3 furniture items
-- **Space Optimizer**: Achieve 100% floor coverage
-- **Eco Warrior**: Stay under $300 total
-
-### Implementation
-```
-src/stores/achievementStore.ts
-src/components/ui/AchievementToast.tsx
-src/components/ui/AchievementPanel.tsx
-```
-
----
-
-## Phase 5: Save/Load Budget Presets
-
-Allow users to save and load room configurations with their budget settings.
-
-### Features
-- Save current design with budget state
-- Name and tag saved designs
-- Quick-load presets
-- Share designs via URL or export
-
----
-
-## Phase 6: Multiplayer Budget Challenge
+### Phase 6: Multiplayer Budget Challenge
 
 Competitive mode where players race to complete designs under budget.
 
-### Modes
+#### Modes
 - **Race**: First to complete under budget wins
 - **Efficiency**: Lowest cost with required room count wins
 - **Design-off**: Peer voting on aesthetics within budget
 
+### Phase 7: Export & Sharing
+
+Enhanced export and sharing capabilities.
+
+- [ ] Export budget breakdown as PDF
+- [ ] Share designs via URL encoding
+- [ ] Design thumbnail preview
+- [ ] Social media sharing integration
+
 ---
 
-## Backlog (Unscheduled)
+## 🔮 Backlog (Unscheduled)
 
+### Features
 - [ ] Sound effects for budget changes (cha-ching, warning beep)
 - [ ] Confetti animation when completing under budget
 - [ ] Budget history graph showing spending over time
 - [ ] "Suggest savings" AI helper
-- [ ] Export budget breakdown as PDF
 - [ ] Seasonal material pricing events
 - [ ] Contractor discount system (bulk pricing)
+- [ ] Dark mode toggle
+- [ ] Additional house types (A-Frame, Yurt, Dome)
+
+### Enhancements
+- [ ] Undo/redo history with visual timeline
+- [ ] Room templates (bathroom, kitchen, bedroom layouts)
+- [ ] Furniture rotation snap angles
+- [ ] Copy/paste furniture arrangements
+- [ ] Custom furniture dimensions

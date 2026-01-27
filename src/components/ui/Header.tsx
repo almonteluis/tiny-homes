@@ -17,7 +17,7 @@ export function Header() {
       <div className="pointer-events-auto bg-surface/95 backdrop-blur-md border border-white/50 rounded-xl sm:rounded-[1.5rem] lg:rounded-[2rem] px-3 py-2 sm:px-4 sm:py-2 lg:px-8 lg:py-3 shadow-xl ring-1 ring-primary/5 flex items-center gap-2 sm:gap-4 lg:gap-8 text-primary animate-fade-in w-full sm:w-auto">
         {/* Title */}
         <div className="flex items-center gap-2 sm:gap-3">
-          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary shrink-0">
+          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary shrink-0" aria-hidden="true">
             <Home size={14} className="sm:size-16 stroke-[2]" />
           </div>
           <span className="font-display font-bold tracking-tight text-base sm:text-lg text-primary truncate">

@@ -1,39 +1,67 @@
-import { useState } from 'react';
-import { Calculator, Ruler, X, Check, HelpCircle } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Calculator, Ruler, X, Check, HelpCircle, ChevronRight, AlertCircle } from 'lucide-react';
 import { useDesignStore } from '../../stores/designStore';
+import { useQuestionStore } from '../../stores/questionStore';
 import type { QuestionType, Room } from '../../types';
 
 interface QuestionCreatorProps {
   isOpen: boolean;
   onClose: () => void;
+  onChallengeReady?: () => void;
 }
 
-export function QuestionCreator({ isOpen, onClose }: QuestionCreatorProps) {
+export function QuestionCreator({ isOpen, onClose, onChallengeReady }: QuestionCreatorProps) {
   const { rooms } = useDesignStore();
+  const { addCustomQuestion } = useQuestionStore();
   const [selectedRoom, setSelectedRoom] = useState<Room | null>(null);
   const [questionType, setQuestionType] = useState<QuestionType>('area');
   const [showAnswer, setShowAnswer] = useState(false);
+  const [isCreating, setIsCreating] = useState(false);
+  const [successMessage, setSuccessMessage] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  // Reset state when modal closes and reopens
+  useEffect(() => {
+    if (isOpen) {
+      setSelectedRoom(null);
+      setQuestionType('area');
+      setShowAnswer(false);
+      setSuccessMessage(false);
+      setErrorMessage(null);
+      setIsCreating(false);
+    }
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
   const handleCreateQuestion = () => {
-    if (!selectedRoom) return;
+    if (!selectedRoom) {
+      setErrorMessage('Please select a room first');
+      setTimeout(() => setErrorMessage(null), 3000);
+      return;
+    }
 
-    const question = {
-      id: `q_${Date.now()}`,
-      type: questionType,
-      roomId: selectedRoom.id,
-      prompt: questionType === 'area'
-        ? `What is the area of this ${selectedRoom.label || 'room'}?`
-        : `What is the perimeter of this ${selectedRoom.label || 'room'}?`,
-      answer: questionType === 'area' ? selectedRoom.area : selectedRoom.perimeter,
-      unit: questionType === 'area' ? 'ft²' : 'ft',
-      createdAt: Date.now(),
-    };
+    setIsCreating(true);
+    setErrorMessage(null);
 
-    console.log('Question created:', question);
-    // TODO: Add to question store
-    setShowAnswer(true);
+    try {
+      // Add the custom question to the question store
+      addCustomQuestion(selectedRoom, questionType);
+
+      // Show success feedback
+      setSuccessMessage(true);
+      setShowAnswer(true);
+
+      // Auto-close after short delay and notify parent
+      setTimeout(() => {
+        onClose();
+        onChallengeReady?.();
+      }, 1200);
+
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'Failed to create question');
+      setIsCreating(false);
+    }
   };
 
   return (
@@ -157,27 +185,52 @@ export function QuestionCreator({ isOpen, onClose }: QuestionCreatorProps) {
         <div className="px-6 py-4 border-t border-gray-100 flex gap-3">
           <button
             onClick={onClose}
+            disabled={isCreating}
             className="flex-1 py-3 rounded-xl border-2 border-gray-200 font-medium text-gray-700
-              hover:bg-gray-50 transition-colors cursor-pointer"
+              hover:bg-gray-50 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Cancel
           </button>
           <button
             onClick={handleCreateQuestion}
-            disabled={!selectedRoom}
+            disabled={!selectedRoom || isCreating}
             className={`
               flex-1 py-3 rounded-xl font-medium flex items-center justify-center gap-2
               transition-colors cursor-pointer
-              ${selectedRoom
+              ${selectedRoom && !isCreating
                 ? 'bg-primary text-white hover:bg-primary/90'
                 : 'bg-gray-200 text-gray-400 cursor-not-allowed'
               }
             `}
           >
-            <Check size={20} />
-            Create Question
+            {successMessage ? (
+              <>
+                <Check size={20} />
+                Created!
+              </>
+            ) : isCreating ? (
+              <>
+                <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                Creating...
+              </>
+            ) : (
+              <>
+                <ChevronRight size={20} />
+                Start Challenge
+              </>
+            )}
           </button>
         </div>
+
+        {/* Error Message */}
+        {errorMessage && (
+          <div className="px-6 pb-4">
+            <div className="p-3 bg-red-50 border border-red-200 rounded-lg flex items-center gap-2 text-red-700 text-sm">
+              <AlertCircle size={16} />
+              {errorMessage}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

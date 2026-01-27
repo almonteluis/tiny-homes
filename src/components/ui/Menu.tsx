@@ -73,7 +73,7 @@ export function Menu() {
       {/* Left Panel - Branding */}
       <div className="relative z-10 w-full lg:w-1/3 min-w-[320px] flex flex-col justify-center p-6 sm:p-12 lg:p-16">
         <div className="space-y-4 sm:space-y-6 animate-fade-in">
-          <div className="w-14 h-14 sm:w-16 sm:h-16 bg-primary text-background rounded-2xl flex items-center justify-center mb-4 sm:mb-8 shadow-xl rotate-3">
+          <div className="w-14 h-14 sm:w-16 sm:h-16 bg-primary text-background rounded-2xl flex items-center justify-center mb-4 sm:mb-8 shadow-xl rotate-3" aria-hidden="true">
             <Home size={28} className="sm:size-32" />
           </div>
 
@@ -96,7 +96,7 @@ export function Menu() {
                 key={idx}
                 className="flex items-center gap-1.5 px-3 py-1.5 bg-primary/5 rounded-full text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wide"
               >
-                {badge.icon}
+                <span aria-hidden="true">{badge.icon}</span>
                 <span>{badge.text}</span>
               </div>
             ))}
@@ -111,6 +111,7 @@ export function Menu() {
             <button
               key={house.type}
               onClick={() => handleSelectHouse(house.type)}
+              aria-label={`Select ${house.name} - ${house.description}`}
               className="group relative flex flex-col bg-surface hover:bg-white rounded-[1.5rem] sm:rounded-[2rem] p-5 sm:p-8
                 transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-2xl border border-transparent hover:border-accent/20 text-left w-full active:scale-95"
               style={{ animationDelay: `${index * 100}ms` }}
@@ -118,7 +119,7 @@ export function Menu() {
               {/* Popular badge for first option - anchoring effect */}
               {index === 0 && (
                 <div className="absolute -top-2 -right-2 bg-accent text-white px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider shadow-lg flex items-center gap-1">
-                  <Sparkles size={10} />
+                  <Sparkles size={10} aria-hidden="true" />
                   Popular
                 </div>
               )}

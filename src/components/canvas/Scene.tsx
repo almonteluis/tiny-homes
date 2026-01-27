@@ -1,6 +1,6 @@
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls, PerspectiveCamera } from '@react-three/drei';
-import { Suspense } from 'react';
+import { Suspense, useEffect, useRef } from 'react';
 import { Grid } from './Grid';
 import { Furniture3D } from './Furniture3D';
 import { MathChallenge3D } from './MathChallenge3D';
@@ -8,12 +8,74 @@ import { BlueprintLabels } from './BlueprintLabels';
 import { useDesignStore } from '../../stores/designStore';
 import { useToolStore } from '../../stores/toolStore';
 
+// Haptic feedback helper
+const triggerHaptic = (type: 'light' | 'medium' | 'heavy' = 'light') => {
+  if ('vibrate' in navigator) {
+    const duration = type === 'light' ? 5 : type === 'medium' ? 10 : 15;
+    navigator.vibrate(duration);
+  }
+};
+
 function SceneContent() {
   const { gridWidth, gridHeight, furniture } = useDesignStore();
   const { currentTool } = useToolStore();
+  const controlsRef = useRef<any>(null);
 
   // Camera only moves when in "select" mode
   const cameraEnabled = currentTool === 'select';
+
+  // Touch gesture detection for haptic feedback
+  useEffect(() => {
+    const controls = controlsRef.current;
+    if (!controls || !cameraEnabled) return;
+
+    let lastPinchDistance = 0;
+    let touchStartCount = 0;
+
+    const handleTouchStart = (event: TouchEvent) => {
+      touchStartCount = event.touches.length;
+
+      // Detect pinch gesture start
+      if (event.touches.length === 2) {
+        const dx = event.touches[0].clientX - event.touches[1].clientX;
+        const dy = event.touches[0].clientY - event.touches[1].clientY;
+        lastPinchDistance = Math.sqrt(dx * dx + dy * dy);
+      }
+    };
+
+    const handleTouchMove = (event: TouchEvent) => {
+      // Detect pinch-to-zoom for haptic feedback
+      if (event.touches.length === 2) {
+        const dx = event.touches[0].clientX - event.touches[1].clientX;
+        const dy = event.touches[0].clientY - event.touches[1].clientY;
+        const currentDistance = Math.sqrt(dx * dx + dy * dy);
+
+        // Trigger haptic on significant zoom change
+        if (Math.abs(currentDistance - lastPinchDistance) > 20) {
+          triggerHaptic('light');
+          lastPinchDistance = currentDistance;
+        }
+      }
+    };
+
+    const handleTouchEnd = () => {
+      // Haptic feedback when completing gestures
+      if (touchStartCount === 2) {
+        triggerHaptic('light');
+      }
+    };
+
+    const canvas = controls.domElement;
+    canvas.addEventListener('touchstart', handleTouchStart, { passive: true });
+    canvas.addEventListener('touchmove', handleTouchMove, { passive: true });
+    canvas.addEventListener('touchend', handleTouchEnd, { passive: true });
+
+    return () => {
+      canvas.removeEventListener('touchstart', handleTouchStart);
+      canvas.removeEventListener('touchmove', handleTouchMove);
+      canvas.removeEventListener('touchend', handleTouchEnd);
+    };
+  }, [cameraEnabled]);
 
   return (
     <>
@@ -23,6 +85,7 @@ function SceneContent() {
         fov={50}
       />
       <OrbitControls
+        ref={controlsRef}
         enablePan={cameraEnabled}
         enableZoom={cameraEnabled}
         enableRotate={cameraEnabled}
@@ -31,6 +94,9 @@ function SceneContent() {
         minPolarAngle={0}
         maxPolarAngle={Math.PI / 2.2}
         target={[gridWidth / 2, 0, gridHeight / 2]}
+        zoomSpeed={0.8}
+        rotateSpeed={0.6}
+        panSpeed={0.6}
       />
 
       <ambientLight intensity={0.6} />

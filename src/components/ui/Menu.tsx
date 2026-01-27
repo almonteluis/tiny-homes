@@ -6,7 +6,10 @@ import {
   MousePointer2,
   Move,
   ZoomIn,
-  RotateCw,
+  TrendingUp,
+  Zap,
+  Award,
+  Sparkles,
 } from "lucide-react";
 import { useState } from "react";
 import { useGameStateStore } from "../../stores/gameStateStore";
@@ -22,6 +25,13 @@ const houseIcons: Record<HouseType, React.ReactNode> = {
   "school-bus": <Truck strokeWidth={1} className="w-full h-full" />,
 };
 
+// Benefit badges for social proof and value perception
+const benefitBadges = [
+  { icon: <Zap size={14} />, text: "Fast & Fun" },
+  { icon: <TrendingUp size={14} />, text: "Learn by Doing" },
+  { icon: <Award size={14} />, text: "Real Skills" },
+];
+
 export function Menu() {
   const { startDesign } = useGameStateStore();
   const { initializeGrid, applyFloorplanTemplate } = useDesignStore();
@@ -29,14 +39,11 @@ export function Menu() {
   const [selectedHouseType, setSelectedHouseType] = useState<HouseType | null>(null);
 
   const handleSelectHouse = (type: HouseType) => {
-    // Show template selector
     setSelectedHouseType(type);
   };
 
   const handleSelectTemplate = (templateId: string) => {
     if (!selectedHouseType) return;
-
-    // Initialize grid and apply template
     initializeGrid(selectedHouseType);
     applyFloorplanTemplate(templateId);
     clearHistory();
@@ -45,8 +52,6 @@ export function Menu() {
 
   const handleStartFromScratch = () => {
     if (!selectedHouseType) return;
-
-    // Initialize grid without template
     initializeGrid(selectedHouseType);
     clearHistory();
     startDesign(selectedHouseType);
@@ -54,7 +59,6 @@ export function Menu() {
 
   return (
     <>
-      {/* Show template selector if house is selected */}
       {selectedHouseType && (
         <FloorplanTemplateSelector
           onSelectTemplate={handleSelectTemplate}
@@ -67,13 +71,13 @@ export function Menu() {
         <div className="absolute inset-0 bg-texture-dots pointer-events-none z-0" />
 
       {/* Left Panel - Branding */}
-      <div className="relative z-10 w-full lg:w-1/3 min-w-[400px] flex flex-col justify-center p-12 lg:p-16">
-        <div className="space-y-6 animate-fade-in">
-          <div className="w-16 h-16 bg-primary text-background rounded-2xl flex items-center justify-center mb-8 shadow-xl rotate-3">
-            <Home size={32} />
+      <div className="relative z-10 w-full lg:w-1/3 min-w-[320px] flex flex-col justify-center p-6 sm:p-12 lg:p-16">
+        <div className="space-y-4 sm:space-y-6 animate-fade-in">
+          <div className="w-14 h-14 sm:w-16 sm:h-16 bg-primary text-background rounded-2xl flex items-center justify-center mb-4 sm:mb-8 shadow-xl rotate-3">
+            <Home size={28} className="sm:size-32" />
           </div>
 
-          <h1 className="font-display text-6xl lg:text-7xl font-bold leading-[0.9] text-primary tracking-tight">
+          <h1 className="font-display text-4xl sm:text-5xl lg:text-7xl font-bold leading-[0.9] text-primary tracking-tight">
             Tiny
             <br />
             House
@@ -81,75 +85,91 @@ export function Menu() {
             <span className="text-accent italic font-light">Architect</span>
           </h1>
 
-          <p className="text-text-muted text-lg max-w-sm font-light leading-relaxed border-l-2 border-accent/30 pl-6">
-            Design sustainable living spaces. solve geometry puzzles. Build your
-            future, one square foot at a time.
+          <p className="text-text-muted text-base sm:text-lg max-w-sm font-light leading-relaxed border-l-2 border-accent/30 pl-4 sm:pl-6">
+            Design spaces that work. Watch costs add up in real time. Build confidence, one square foot at a time.
           </p>
 
-          <div className="pt-8 flex gap-4 text-xs font-bold tracking-widest uppercase text-primary text-text-muted">
-            <span>Design</span> • <span>Calculate</span> • <span>Build</span>
+          {/* Benefit badges - social proof + value perception */}
+          <div className="pt-4 sm:pt-8 flex flex-wrap gap-3">
+            {benefitBadges.map((badge, idx) => (
+              <div
+                key={idx}
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-primary/5 rounded-full text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wide"
+              >
+                {badge.icon}
+                <span>{badge.text}</span>
+              </div>
+            ))}
           </div>
         </div>
       </div>
 
       {/* Right Panel - Selection */}
-      <div className="relative z-10 flex-1 flex flex-col justify-center p-6 lg:p-16 h-full overflow-y-auto custom-scrollbar">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-6 w-full max-w-6xl mx-auto items-stretch">
+      <div className="relative z-10 flex-1 flex flex-col justify-center p-4 sm:p-6 lg:p-16 h-full overflow-y-auto custom-scrollbar">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6 w-full max-w-6xl mx-auto items-stretch">
           {houseTypes.map((house, index) => (
             <button
               key={house.type}
               onClick={() => handleSelectHouse(house.type)}
-              className="group relative flex flex-col bg-surface hover:bg-white rounded-[2rem] p-8 
-                transition-all duration-500 ease-out hover:-translate-y-2 hover:shadow-2xl border border-transparent hover:border-accent/20 text-left w-full"
-              style={{ animationDelay: `${index * 150}ms` }}
+              className="group relative flex flex-col bg-surface hover:bg-white rounded-[1.5rem] sm:rounded-[2rem] p-5 sm:p-8
+                transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-2xl border border-transparent hover:border-accent/20 text-left w-full active:scale-95"
+              style={{ animationDelay: `${index * 100}ms` }}
             >
-              <div
-                className="absolute top-8 right-8 w-12 h-12 rounded-full border border-primary/10 flex items-center justify-center
-                opacity-0 group-hover:opacity-100 transition-opacity duration-500"
-              >
-                <span className="text-primary text-xl">→</span>
-              </div>
+              {/* Popular badge for first option - anchoring effect */}
+              {index === 0 && (
+                <div className="absolute -top-2 -right-2 bg-accent text-white px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider shadow-lg flex items-center gap-1">
+                  <Sparkles size={10} />
+                  Popular
+                </div>
+              )}
 
-              <div className="w-20 h-20 text-primary mb-8 opacity-80 group-hover:scale-110 group-hover:text-accent transition-all duration-500 ease-out">
+              <div
+                className="w-16 h-16 sm:w-20 sm:h-20 text-primary mb-4 sm:mb-8 opacity-80 group-hover:scale-110 group-hover:text-accent transition-all duration-300 ease-out"
+              >
                 {houseIcons[house.type]}
               </div>
 
               <div className="mt-auto">
-                <h2 className="font-display text-3xl font-bold text-primary mb-3 group-hover:text-primary transition-colors">
+                <h2 className="font-display text-2xl sm:text-3xl font-bold text-primary mb-2 sm:mb-3 group-hover:text-primary transition-colors">
                   {house.name}
                 </h2>
-                <div className="h-px w-12 bg-accent/30 mb-4 group-hover:w-full transition-all duration-500" />
-                <p className="font-sans text-text-muted text-sm mb-4">
+                <div className="h-px w-8 sm:w-12 bg-accent/30 mb-3 sm:mb-4 group-hover:w-full transition-all duration-300" />
+                <p className="font-sans text-text-muted text-xs sm:text-sm mb-3 sm:mb-4 leading-relaxed">
                   {house.description}
                 </p>
-                <div className="inline-flex items-center px-3 py-1 bg-white rounded-full text-xs font-bold text-primary tracking-wide shadow-sm">
-                  {house.gridWidth} × {house.gridHeight} FT
+                <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-white rounded-full text-[10px] sm:text-xs font-bold text-primary tracking-wide shadow-sm">
+                  <span>{house.gridWidth} × {house.gridHeight} FT</span>
+                  <span className="text-primary/30">•</span>
+                  <span className="text-accent">Start Free</span>
+                </div>
+              </div>
+
+              {/* Touch feedback indicator for mobile */}
+              <div className="absolute bottom-4 right-4 opacity-0 group-hover:opacity-100 sm:opacity-0 transition-opacity duration-200">
+                <div className="w-8 h-8 rounded-full border-2 border-accent/20 flex items-center justify-center">
+                  <span className="text-accent text-sm">→</span>
                 </div>
               </div>
             </button>
           ))}
         </div>
 
-        {/* Floating Controls Hint */}
+        {/* Mobile-optimized Controls Hint */}
         <div
-          className="fixed bottom-8 left-1/2 -translate-x-1/2 lg:left-auto lg:right-12 lg:translate-x-0 
-          bg-white/90 backdrop-blur-md px-6 py-3 rounded-full shadow-lg border border-white/50
-          flex items-center gap-6 text-xs font-bold text-primary/60 uppercase tracking-wider animate-slide-up"
+          className="fixed bottom-4 sm:bottom-8 left-1/2 -translate-x-1/2 lg:left-auto lg:right-12 lg:translate-x-0
+          bg-surface/95 backdrop-blur-md px-4 sm:px-6 py-2 sm:py-3 rounded-full shadow-lg border border-white/50
+          flex items-center gap-3 sm:gap-6 text-[10px] sm:text-xs font-bold text-primary/60 uppercase tracking-wider animate-slide-up"
         >
-          <div className="flex items-center gap-2">
-            <MousePointer2 size={14} /> <span>Paint</span>
+          <div className="flex items-center gap-1.5">
+            <MousePointer2 size={12} className="sm:size-14" /> <span className="hidden xs:inline">Tap</span><span className="xs:hidden">Tap</span>
           </div>
-          <div className="w-px h-3 bg-primary/10" />
-          <div className="flex items-center gap-2">
-            <Move size={14} /> <span>Pan</span>
+          <div className="w-px h-2.5 sm:h-3 bg-primary/10" />
+          <div className="flex items-center gap-1.5">
+            <Move size={12} className="sm:size-14" /> <span className="hidden xs:inline">Drag</span><span className="xs:hidden">Drag</span>
           </div>
-          <div className="w-px h-3 bg-primary/10" />
-          <div className="flex items-center gap-2">
-            <ZoomIn size={14} /> <span>Zoom</span>
-          </div>
-          <div className="hidden sm:flex items-center gap-2">
-            <div className="w-px h-3 bg-primary/10" />
-            <RotateCw size={14} /> <span>Rotate</span>
+          <div className="w-px h-2.5 sm:h-3 bg-primary/10" />
+          <div className="flex items-center gap-1.5">
+            <ZoomIn size={12} className="sm:size-14" /> <span className="hidden sm:inline">Pinch</span><span className="sm:hidden">Pinch</span>
           </div>
         </div>
       </div>

@@ -1,5 +1,5 @@
-import { useMemo, Suspense, useRef } from 'react';
-import { useLoader, ThreeEvent } from '@react-three/fiber';
+import { useMemo, Suspense, useRef, useState } from 'react';
+import { useLoader, ThreeEvent, useFrame, useThree } from '@react-three/fiber';
 import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
 import { MTLLoader } from 'three/examples/jsm/loaders/MTLLoader.js';
 import * as THREE from 'three';
@@ -14,7 +14,7 @@ interface Furniture3DProps {
   item: FurnitureItem;
 }
 
-// Component that loads OBJ with materials
+// Component that loads OBJ with materials (HIGH DETAIL)
 function OBJModel({ item, definition }: { item: FurnitureItem; definition: ReturnType<typeof getFurnitureDefinition> }) {
   if (!definition) return null;
 
@@ -55,6 +55,95 @@ function OBJModel({ item, definition }: { item: FurnitureItem; definition: Retur
   }, [obj, item.rotation, definition]);
 
   return <primitive object={clonedObj} />;
+}
+
+// Medium detail LOD level - simplified geometry with fewer features
+function MediumDetailModel({ item, definition }: { item: FurnitureItem; definition: ReturnType<typeof getFurnitureDefinition> }) {
+  if (!definition) return null;
+
+  const width = item.rotation % 180 === 0 ? definition.width : definition.height;
+  const depth = item.rotation % 180 === 0 ? definition.height : definition.width;
+  const height = definition.modelHeight;
+
+  return (
+    <group rotation-y={(item.rotation * Math.PI) / 180}>
+      {/* Main body with simplified geometry */}
+      <mesh position={[0, height / 2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[width * 0.95, height, depth * 0.95]} />
+        <meshStandardMaterial color={definition.color} />
+      </mesh>
+
+      {/* Only add essential features for medium detail */}
+      {(item.type === 'bed-single' || item.type === 'bed-double') ? (
+        <mesh position={[0, height + 0.1, -depth / 2 + 0.4]} castShadow>
+          <boxGeometry args={[width * 0.7, 0.15, 0.6]} />
+          <meshStandardMaterial color="#FFFFFF" />
+        </mesh>
+      ) : null}
+    </group>
+  );
+}
+
+// Low detail LOD level - simple box only
+function LowDetailModel({ item, definition }: { item: FurnitureItem; definition: ReturnType<typeof getFurnitureDefinition> }) {
+  if (!definition) return null;
+
+  const width = item.rotation % 180 === 0 ? definition.width : definition.height;
+  const depth = item.rotation % 180 === 0 ? definition.height : definition.width;
+  const height = definition.modelHeight;
+
+  return (
+    <mesh position={[0, height / 2, 0]} castShadow receiveShadow>
+      <boxGeometry args={[width, height, depth]} />
+      <meshStandardMaterial color={definition.color} />
+    </mesh>
+  );
+}
+
+// LOD wrapper component with distance-based level switching
+function LODModel({ item, definition }: { item: FurnitureItem; definition: ReturnType<typeof getFurnitureDefinition> }) {
+  if (!definition) return null;
+
+  const groupRef = useRef<THREE.Group>(null);
+  const [lodLevel, setLodLevel] = useState(0);
+  const { camera } = useThree();
+
+  // Update LOD level based on distance
+  useFrame(() => {
+    if (!groupRef.current) return;
+
+    const distance = camera.position.distanceTo(groupRef.current.position);
+    let newLevel = 0;
+
+    // LOD thresholds: high (0-15), medium (15-30), low (30+)
+    if (distance > 30) {
+      newLevel = 2;
+    } else if (distance > 15) {
+      newLevel = 1;
+    }
+
+    if (newLevel !== lodLevel) {
+      setLodLevel(newLevel);
+    }
+  });
+
+  return (
+    <group ref={groupRef}>
+      {lodLevel === 0 && (
+        <>
+          {definition.modelPath ? (
+            <Suspense fallback={<LoadingFallback item={item} definition={definition} />}>
+              <OBJModel item={item} definition={definition} />
+            </Suspense>
+          ) : (
+            <PrimitiveModel item={item} definition={definition} />
+          )}
+        </>
+      )}
+      {lodLevel === 1 && <MediumDetailModel item={item} definition={definition} />}
+      {lodLevel === 2 && <LowDetailModel item={item} definition={definition} />}
+    </group>
+  );
 }
 
 // Fallback primitive for items without OBJ models
@@ -233,14 +322,10 @@ export function Furniture3D({ item }: Furniture3DProps) {
       {/* Selection outline */}
       {isSelected && <SelectionOutline width={width} depth={depth} height={height} />}
 
-      {/* Model */}
-      {definition.modelPath ? (
-        <Suspense fallback={<LoadingFallback item={item} definition={definition} />}>
-          <OBJModel item={item} definition={definition} />
-        </Suspense>
-      ) : (
-        <PrimitiveModel item={item} definition={definition} />
-      )}
+      {/* Model with LOD support */}
+      <Suspense fallback={<LoadingFallback item={item} definition={definition} />}>
+        <LODModel item={item} definition={definition} />
+      </Suspense>
 
       {/* Invisible hitbox for easier selection */}
       <mesh visible={false}>

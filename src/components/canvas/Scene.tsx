@@ -8,6 +8,7 @@ import { BlueprintLabels } from './BlueprintLabels';
 import { useDesignStore } from '../../stores/designStore';
 import { useToolStore } from '../../stores/toolStore';
 import { useSelectionStore } from '../../stores/selectionStore';
+import { Compass } from 'lucide-react';
 
 // Haptic feedback helper
 const triggerHaptic = (type: 'light' | 'medium' | 'heavy' = 'light') => {
@@ -17,13 +18,28 @@ const triggerHaptic = (type: 'light' | 'medium' | 'heavy' = 'light') => {
   }
 };
 
+// Scale marker for technical feel
+function ScaleMarker() {
+  return (
+    <div className="absolute bottom-4 left-4 opacity-40 pointer-events-none text-[#1E3A5F]">
+      <svg viewBox="0 0 60 16" className="w-20 h-4">
+        <line x1="0" y1="8" x2="60" y2="8" stroke="currentColor" strokeWidth="1" />
+        <line x1="0" y1="3" x2="0" y2="13" stroke="currentColor" strokeWidth="1" />
+        <line x1="60" y1="3" x2="60" y2="13" stroke="currentColor" strokeWidth="1" />
+        <line x1="20" y1="5" x2="20" y2="11" stroke="currentColor" strokeWidth="0.5" />
+        <line x1="40" y1="5" x2="40" y2="11" stroke="currentColor" strokeWidth="0.5" />
+        <text x="30" y="22" textAnchor="middle" className="text-[6px] font-mono fill-current">1:50</text>
+      </svg>
+    </div>
+  );
+}
+
 function SceneContent() {
   const { gridWidth, gridHeight, furniture } = useDesignStore();
   const { currentTool } = useToolStore();
   const { isDragging } = useSelectionStore();
   const controlsRef = useRef<any>(null);
 
-  // Camera only moves when in "select" mode AND not dragging an item
   const cameraEnabled = currentTool === 'select' && !isDragging;
 
   // Touch gesture detection for haptic feedback
@@ -36,8 +52,6 @@ function SceneContent() {
 
     const handleTouchStart = (event: TouchEvent) => {
       touchStartCount = event.touches.length;
-
-      // Detect pinch gesture start
       if (event.touches.length === 2) {
         const dx = event.touches[0].clientX - event.touches[1].clientX;
         const dy = event.touches[0].clientY - event.touches[1].clientY;
@@ -46,13 +60,10 @@ function SceneContent() {
     };
 
     const handleTouchMove = (event: TouchEvent) => {
-      // Detect pinch-to-zoom for haptic feedback
       if (event.touches.length === 2) {
         const dx = event.touches[0].clientX - event.touches[1].clientX;
         const dy = event.touches[0].clientY - event.touches[1].clientY;
         const currentDistance = Math.sqrt(dx * dx + dy * dy);
-
-        // Trigger haptic on significant zoom change
         if (Math.abs(currentDistance - lastPinchDistance) > 20) {
           triggerHaptic('light');
           lastPinchDistance = currentDistance;
@@ -61,7 +72,6 @@ function SceneContent() {
     };
 
     const handleTouchEnd = () => {
-      // Haptic feedback when completing gestures
       if (touchStartCount === 2) {
         triggerHaptic('light');
       }
@@ -119,7 +129,6 @@ function SceneContent() {
         <BlueprintLabels />
       </Suspense>
 
-      {/* Ground plane for shadows */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[gridWidth / 2, -0.01, gridHeight / 2]} receiveShadow>
         <planeGeometry args={[gridWidth + 4, gridHeight + 4]} />
         <shadowMaterial opacity={0.15} />
@@ -130,12 +139,65 @@ function SceneContent() {
 
 export function Scene() {
   return (
-    <Canvas
-      className="touch-none"
-      gl={{ antialias: true, alpha: true }}
-      dpr={[1, 2]}
-    >
-      <SceneContent />
-    </Canvas>
+    <div className="relative w-full h-full overflow-hidden" style={{
+      // Blueprint blue background
+      backgroundColor: '#1E3A5F',
+      backgroundImage: `
+        /* Major grid lines - blueprint style */
+        linear-gradient(rgba(255,255,255,0.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.08) 1px, transparent 1px),
+        /* Minor grid lines */
+        linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px)
+      `,
+      backgroundSize: '20px 20px, 20px 20px, 4px 4px, 4px 4px'
+    }}>
+      {/* Paper texture overlay */}
+      <div className="absolute inset-0 opacity-[0.15] pointer-events-none" style={{
+        backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23noise)' opacity='0.5'/%3E%3C/svg%3E")`,
+      }} />
+
+      {/* Corner markings - blueprint style */}
+      <div className="absolute top-3 left-3 flex gap-0.5 opacity-30 pointer-events-none">
+        <div className="w-12 h-px bg-white/60" />
+        <div className="w-px h-12 bg-white/60" />
+      </div>
+      <div className="absolute top-3 right-3 flex gap-0.5 opacity-30 pointer-events-none">
+        <div className="w-12 h-px bg-white/60" />
+        <div className="w-px h-12 bg-white/60" />
+      </div>
+      <div className="absolute bottom-3 left-3 flex gap-0.5 opacity-30 pointer-events-none">
+        <div className="w-12 h-px bg-white/60" />
+        <div className="w-px h-12 bg-white/60" />
+      </div>
+      <div className="absolute bottom-3 right-3 flex gap-0.5 opacity-30 pointer-events-none">
+        <div className="w-12 h-px bg-white/60" />
+        <div className="w-px h-12 bg-white/60" />
+      </div>
+
+      {/* Compass rose */}
+      <div className="absolute top-4 right-4 opacity-15 pointer-events-none hidden sm:block">
+        <Compass size={40} strokeWidth={1} className="text-white/40" />
+      </div>
+
+      {/* Scale marker */}
+      <ScaleMarker />
+
+      {/* Title block marking */}
+      <div className="absolute top-3 left-3 pointer-events-none opacity-20">
+        <div className="text-[7px] font-mono text-white/60 uppercase tracking-widest">
+          Fig 1.0 • Floor Plan
+        </div>
+      </div>
+
+      {/* Canvas */}
+      <Canvas
+        className="touch-none relative z-10"
+        gl={{ antialias: true, alpha: true }}
+        dpr={[1, 2]}
+      >
+        <SceneContent />
+      </Canvas>
+    </div>
   );
 }

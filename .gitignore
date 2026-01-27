@@ -3,3 +3,13 @@
 .agent/
 .agents/
 .opencode/
+/dist
+.claude/
+.codebuddy/
+.codex/
+.crush/
+.cursor/
+.factory/
+.gemini/
+.goose/
+.

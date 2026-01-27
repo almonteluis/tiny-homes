@@ -27,6 +27,8 @@ export interface BusShellProps {
   minOpacity?: number;
   /** Maximum opacity when zoomed out (default 0.75) */
   maxOpacity?: number;
+  /** Use simplified geometry for low-end mobile devices (default false) */
+  lowEndMode?: boolean;
 }
 
 /**
@@ -220,6 +222,7 @@ export function BusShell(props: BusShellProps = {}) {
     dynamicOpacity = true,
     minOpacity = DEFAULT_OPACITY,
     maxOpacity = 0.5,
+    lowEndMode = false,
   } = props;
 
   const camera = useThree((state) => state.camera);
@@ -277,6 +280,12 @@ export function BusShell(props: BusShellProps = {}) {
     emissiveIntensity: 0.15,
   }), [materialConfig, currentOpacity, color]);
 
+  // Adjust geometry detail based on device capability
+  // Low-end mode: fewer segments for better performance
+  const torusSegments = lowEndMode ? 4 : 6;  // Radial segments
+  const torusTubularSegments = lowEndMode ? 8 : 12;  // Tubular segments
+  const showEdgesOptimized = showEdges && !lowEndMode;  // Disable edges on low-end
+
   // Calculate positions
   const centerX = gridWidth / 2;
   const centerZ = gridHeight / 2;
@@ -298,7 +307,7 @@ export function BusShell(props: BusShellProps = {}) {
       >
         <boxGeometry args={[gridWidth, wallHeight, 0.1]} />
         <meshPhysicalMaterial {...materialConfig} />
-        {showEdges && (
+        {showEdgesOptimized && (
           <Edges
             color={EDGE_COLOR}
             threshold={15}
@@ -316,7 +325,7 @@ export function BusShell(props: BusShellProps = {}) {
       >
         <boxGeometry args={[gridWidth, wallHeight, 0.1]} />
         <meshPhysicalMaterial {...materialConfig} />
-        {showEdges && (
+        {showEdgesOptimized && (
           <Edges
             color={EDGE_COLOR}
             threshold={15}
@@ -379,7 +388,7 @@ export function BusShell(props: BusShellProps = {}) {
       >
         <boxGeometry args={[0.1, wallHeight, gridHeight]} />
         <meshPhysicalMaterial {...materialConfig} />
-        {showEdges && (
+        {showEdgesOptimized && (
           <Edges
             color={EDGE_COLOR}
             threshold={15}
@@ -455,7 +464,7 @@ export function BusShell(props: BusShellProps = {}) {
       >
         <boxGeometry args={[0.1, wallHeight, gridHeight]} />
         <meshPhysicalMaterial {...materialConfig} />
-        {showEdges && (
+        {showEdgesOptimized && (
           <Edges
             color={EDGE_COLOR}
             threshold={15}
@@ -472,7 +481,7 @@ export function BusShell(props: BusShellProps = {}) {
         position={[FRONT_WHEEL_CENTER_X, wheelArchY, 0]}
         raycast={() => null}
       >
-        <torusGeometry args={[WHEEL_ARCH_RADIUS, 0.1, 6, 12, Math.PI]} />
+        <torusGeometry args={[WHEEL_ARCH_RADIUS, 0.1, torusSegments, torusTubularSegments, Math.PI]} />
         <meshPhysicalMaterial {...wheelArchMaterial} />
       </mesh>
 
@@ -482,7 +491,7 @@ export function BusShell(props: BusShellProps = {}) {
         rotation={[0, Math.PI, 0]}
         raycast={() => null}
       >
-        <torusGeometry args={[WHEEL_ARCH_RADIUS, 0.1, 6, 12, Math.PI]} />
+        <torusGeometry args={[WHEEL_ARCH_RADIUS, 0.1, torusSegments, torusTubularSegments, Math.PI]} />
         <meshPhysicalMaterial {...wheelArchMaterial} />
       </mesh>
 
@@ -491,7 +500,7 @@ export function BusShell(props: BusShellProps = {}) {
         position={[REAR_WHEEL_CENTER_X, wheelArchY, 0]}
         raycast={() => null}
       >
-        <torusGeometry args={[WHEEL_ARCH_RADIUS, 0.1, 6, 12, Math.PI]} />
+        <torusGeometry args={[WHEEL_ARCH_RADIUS, 0.1, torusSegments, torusTubularSegments, Math.PI]} />
         <meshPhysicalMaterial {...wheelArchMaterial} />
       </mesh>
 
@@ -501,7 +510,7 @@ export function BusShell(props: BusShellProps = {}) {
         rotation={[0, Math.PI, 0]}
         raycast={() => null}
       >
-        <torusGeometry args={[WHEEL_ARCH_RADIUS, 0.1, 6, 12, Math.PI]} />
+        <torusGeometry args={[WHEEL_ARCH_RADIUS, 0.1, torusSegments, torusTubularSegments, Math.PI]} />
         <meshPhysicalMaterial {...wheelArchMaterial} />
       </mesh>
     </group>

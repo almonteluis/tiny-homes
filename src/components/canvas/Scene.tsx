@@ -1,6 +1,6 @@
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls, PerspectiveCamera } from '@react-three/drei';
-import { Suspense, useEffect, useRef } from 'react';
+import { Suspense, useEffect, useRef, useMemo } from 'react';
 import { Grid } from './Grid';
 import { Furniture3D } from './Furniture3D';
 import { MathChallenge3D } from './MathChallenge3D';
@@ -9,6 +9,7 @@ import { BusShell } from './BusShell';
 import { useDesignStore } from '../../stores/designStore';
 import { useToolStore } from '../../stores/toolStore';
 import { useSelectionStore } from '../../stores/selectionStore';
+import { useAdaptiveQuality } from '../../hooks/useAdaptiveQuality';
 import { Compass } from 'lucide-react';
 
 // Haptic feedback helper
@@ -40,6 +41,10 @@ function SceneContent() {
   const { currentTool } = useToolStore();
   const { isDragging } = useSelectionStore();
   const controlsRef = useRef<any>(null);
+  const quality = useAdaptiveQuality();
+
+  // Shadow map size based on device quality
+  const shadowMapSize = useMemo(() => [quality.shadowMapSize, quality.shadowMapSize] as [number, number], [quality.shadowMapSize]);
 
   const cameraEnabled = currentTool === 'select' && !isDragging;
 
@@ -117,13 +122,19 @@ function SceneContent() {
         position={[10, 20, 10]}
         intensity={0.8}
         castShadow
-        shadow-mapSize={[2048, 2048]}
+        shadow-mapSize={shadowMapSize}
       />
       <directionalLight position={[-10, 10, -10]} intensity={0.3} />
 
       <Suspense fallback={null}>
         {/* Bus shell renders before grid so translucent geometry appears behind opaque objects */}
-        {houseType === 'school-bus' && <BusShell gridWidth={gridWidth} gridHeight={gridHeight} />}
+        {houseType === 'school-bus' && (
+          <BusShell
+            gridWidth={gridWidth}
+            gridHeight={gridHeight}
+            lowEndMode={quality.lowEndGeometry}
+          />
+        )}
         <Grid />
         {furniture.map((item) => (
           <Furniture3D key={item.id} item={item} />
@@ -141,6 +152,18 @@ function SceneContent() {
 }
 
 export function Scene() {
+  const quality = useAdaptiveQuality();
+
+  // Memoize canvas settings based on quality
+  const canvasSettings = useMemo(() => ({
+    gl: {
+      antialias: quality.antialias,
+      alpha: true,
+      powerPreference: 'high-performance' as const,
+    },
+    dpr: quality.dpr,
+  }), [quality]);
+
   return (
     <div className="relative w-full h-full overflow-hidden" style={{
       // Blueprint blue background
@@ -196,8 +219,7 @@ export function Scene() {
       {/* Canvas */}
       <Canvas
         className="touch-none relative z-10"
-        gl={{ antialias: true, alpha: true }}
-        dpr={[1, 2]}
+        {...canvasSettings}
       >
         <SceneContent />
       </Canvas>

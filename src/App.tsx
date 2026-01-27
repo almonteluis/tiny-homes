@@ -2,6 +2,7 @@ import { useState, lazy, Suspense, useEffect } from "react";
 import { useGameStateStore } from "./stores/gameStateStore";
 import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
 import { useAutoSave } from "./hooks/useAutoSave";
+import { loadAutoSave } from "./utils/persistence";
 import { SceneLoader } from "./components/canvas/SceneLoader";
 
 const Scene = lazy(() => import("./components/canvas/Scene").then(m => ({ default: m.Scene })));
@@ -21,7 +22,7 @@ import { MobileToolbar } from "./components/ui/MobileToolbar";
 import { Agentation } from "agentation";
 
 function App() {
-  const { gameState } = useGameStateStore();
+  const { gameState, selectedHouseType } = useGameStateStore();
   const [isQuestionCreatorOpen, setIsQuestionCreatorOpen] = useState(false);
   const [isMathChallengeOpen, setIsMathChallengeOpen] = useState(false);
   const [isSaveLoadOpen, setIsSaveLoadOpen] = useState(false);
@@ -46,15 +47,20 @@ function App() {
     },
   });
 
-  // Restore auto-save on mount
+  // Restore auto-save on mount (but not when starting fresh from menu)
   useEffect(() => {
     if (gameState === 'playing') {
-      const restored = restoreAutoSave();
-      if (restored) {
-        console.log('Restored auto-saved design');
+      const saved = loadAutoSave();
+      // Only restore if we have a saved design that matches current house type
+      // This prevents overwriting a fresh template selection with stale data
+      if (saved && saved.gameState.selectedHouseType === selectedHouseType) {
+        const restored = restoreAutoSave();
+        if (restored) {
+          console.log('Restored auto-saved design');
+        }
       }
     }
-  }, [gameState, restoreAutoSave]);
+  }, [gameState, restoreAutoSave, selectedHouseType]);
 
   if (gameState === "menu") {
     return <Menu />;

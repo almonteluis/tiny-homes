@@ -82,6 +82,7 @@ export function BottomBar({ onOpenQuestionCreator, onOpenMathChallenge, onOpenSa
           onClick={() => { onOpenQuestionCreator(); triggerHaptic('light'); }}
           disabled={!hasRooms}
           title="Create Question"
+          aria-label="Create math question"
           className={`
               p-2.5 transition-all duration-150 active:scale-95
               ${hasRooms
@@ -90,7 +91,7 @@ export function BottomBar({ onOpenQuestionCreator, onOpenMathChallenge, onOpenSa
             }
             `}
         >
-          <Calculator size={18} />
+          <Calculator size={18} aria-hidden="true" />
         </button>
 
         {/* Save/Load Button */}
@@ -98,17 +99,19 @@ export function BottomBar({ onOpenQuestionCreator, onOpenMathChallenge, onOpenSa
           <button
             onClick={() => { onOpenSaveLoad(); triggerHaptic('light'); }}
             title="Save / Load Design"
+            aria-label="Save or load design"
             className="p-2.5 text-primary/70 hover:text-primary hover:bg-primary/5 transition-all duration-150 active:scale-95"
           >
-            <Save size={18} />
+            <Save size={18} aria-hidden="true" />
           </button>
         )}
 
         {/* Find Partner Button */}
         <button
           className="flex items-center gap-2 px-4 py-2.5 text-xs font-display font-semibold uppercase tracking-wide text-primary/70 hover:text-primary hover:bg-primary/5 transition-all duration-150 active:scale-95"
+          aria-label="Find building partner"
         >
-          <Users size={16} />
+          <Users size={16} aria-hidden="true" />
           <span className="hidden sm:inline">Partner</span>
         </button>
 
@@ -117,8 +120,9 @@ export function BottomBar({ onOpenQuestionCreator, onOpenMathChallenge, onOpenSa
           onClick={handleExport}
           className="p-2.5 text-primary/70 hover:text-primary hover:bg-primary/5 transition-all duration-150 active:scale-95"
           title="Export Design"
+          aria-label="Export design to file"
         >
-          <Download size={18} />
+          <Download size={18} aria-hidden="true" />
         </button>
       </div>
     </div>

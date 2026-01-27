@@ -47,8 +47,9 @@ export function AchievementToast({ achievement, onClose }: AchievementToastProps
                 setTimeout(onClose, 300);
               }}
               className="text-white/60 hover:text-white transition-colors"
+              aria-label="Close achievement notification"
             >
-              <X size={16} />
+              <X size={16} aria-hidden="true" />
             </button>
           </div>
           <p className="text-xs text-white/80">{achievement.description}</p>

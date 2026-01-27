@@ -31,18 +31,21 @@ export function ColorPanel({ isOpen, onClose }: ColorPanelProps) {
         <button
           onClick={onClose}
           className="p-1 hover:bg-white/20 rounded-lg transition-colors cursor-pointer"
+          aria-label="Close color panel"
         >
-          <X size={18} />
+          <X size={18} aria-hidden="true" />
         </button>
       </div>
 
       {/* Color grid */}
       <div className="p-4">
-        <div className="grid grid-cols-4 gap-2">
+        <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Room colors">
           {colors.rooms.map((color, index) => (
             <button
               key={index}
               onClick={() => setRoomColorIndex(index)}
+              aria-label={`Select ${colorNames[index]} color`}
+              aria-pressed={roomColorIndex === index}
               className={`
                 relative w-12 h-12 rounded-xl transition-all cursor-pointer
                 hover:scale-110 hover:shadow-lg
@@ -52,7 +55,7 @@ export function ColorPanel({ isOpen, onClose }: ColorPanelProps) {
               title={colorNames[index]}
             >
               {roomColorIndex === index && (
-                <div className="absolute inset-0 flex items-center justify-center">
+                <div className="absolute inset-0 flex items-center justify-center" aria-hidden="true">
                   <Check size={20} className="text-gray-700" />
                 </div>
               )}

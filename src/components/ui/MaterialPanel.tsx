@@ -33,8 +33,9 @@ export function MaterialPanel({ isOpen, onClose }: MaterialPanelProps) {
         <button
           onClick={onClose}
           className="p-1 hover:bg-white/20 rounded-lg transition-colors cursor-pointer"
+          aria-label="Close materials panel"
         >
-          <X size={18} />
+          <X size={18} aria-hidden="true" />
         </button>
       </div>
 
@@ -50,6 +51,8 @@ export function MaterialPanel({ isOpen, onClose }: MaterialPanelProps) {
                 <button
                   key={tier.id}
                   onClick={() => setFlooringQuality(tier.id)}
+                  aria-label={`Select ${tier.name} flooring, ${tier.description}. Cost: $${cost.toFixed(0)}`}
+                  aria-pressed={isSelected}
                   className={`
                     w-full p-3 rounded-xl border-2 transition-all cursor-pointer
                     flex items-center justify-between
@@ -63,6 +66,7 @@ export function MaterialPanel({ isOpen, onClose }: MaterialPanelProps) {
                     <div
                       className="w-10 h-10 rounded-lg shadow-inner"
                       style={{ backgroundColor: tier.flooringColor }}
+                      aria-hidden="true"
                     />
                     <div className="text-left">
                       <div className="text-sm font-medium text-gray-800">{tier.name}</div>
@@ -79,7 +83,7 @@ export function MaterialPanel({ isOpen, onClose }: MaterialPanelProps) {
                       </div>
                     </div>
                     {isSelected && (
-                      <div className="w-6 h-6 rounded-full bg-primary flex items-center justify-center">
+                      <div className="w-6 h-6 rounded-full bg-primary flex items-center justify-center" aria-hidden="true">
                         <Check size={14} className="text-white" />
                       </div>
                     )}
@@ -97,6 +101,8 @@ export function MaterialPanel({ isOpen, onClose }: MaterialPanelProps) {
                 <button
                   key={swatch.id}
                   onClick={() => setFlooringQuality(swatch.quality)}
+                  aria-label={`Select ${swatch.name} flooring color`}
+                  aria-pressed={flooringQuality === swatch.quality}
                   className={`
                     w-full aspect-square rounded-lg transition-all cursor-pointer
                     hover:scale-110 hover:shadow-md
@@ -124,6 +130,8 @@ export function MaterialPanel({ isOpen, onClose }: MaterialPanelProps) {
                 <button
                   key={tier.id}
                   onClick={() => setWallQuality(tier.id)}
+                  aria-label={`Select ${tier.name} wall material, ${tier.description}. Cost: $${cost.toFixed(0)}`}
+                  aria-pressed={isSelected}
                   className={`
                     w-full p-3 rounded-xl border-2 transition-all cursor-pointer
                     flex items-center justify-between
@@ -137,6 +145,7 @@ export function MaterialPanel({ isOpen, onClose }: MaterialPanelProps) {
                     <div
                       className="w-10 h-10 rounded-lg shadow-inner border border-gray-200"
                       style={{ backgroundColor: tier.wallColor }}
+                      aria-hidden="true"
                     />
                     <div className="text-left">
                       <div className="text-sm font-medium text-gray-800">{tier.name}</div>
@@ -153,7 +162,7 @@ export function MaterialPanel({ isOpen, onClose }: MaterialPanelProps) {
                       </div>
                     </div>
                     {isSelected && (
-                      <div className="w-6 h-6 rounded-full bg-primary flex items-center justify-center">
+                      <div className="w-6 h-6 rounded-full bg-primary flex items-center justify-center" aria-hidden="true">
                         <Check size={14} className="text-white" />
                       </div>
                     )}
@@ -171,6 +180,8 @@ export function MaterialPanel({ isOpen, onClose }: MaterialPanelProps) {
                 <button
                   key={swatch.id}
                   onClick={() => setWallQuality(swatch.quality)}
+                  aria-label={`Select ${swatch.name} wall color`}
+                  aria-pressed={wallQuality === swatch.quality}
                   className={`
                     w-full aspect-square rounded-lg transition-all cursor-pointer
                     hover:scale-110 hover:shadow-md

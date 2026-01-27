@@ -46,6 +46,7 @@ export function FloorplanTemplateSelector({
             <button
               key={template.id}
               onClick={() => onSelectTemplate(template.id)}
+              aria-label={`Start with ${template.name} template - ${template.description}`}
               className="group relative flex flex-col bg-surface hover:bg-white rounded-[1.2rem] sm:rounded-[2rem] p-4 sm:p-6
                 transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-2xl active:scale-95
                 border border-transparent hover:border-accent/20 text-left h-full"
@@ -87,6 +88,7 @@ export function FloorplanTemplateSelector({
           {/* Start from Scratch Option */}
           <button
             onClick={onStartFromScratch}
+            aria-label="Start with blank canvas - Design exactly what you imagine"
             className="group relative flex flex-col bg-gradient-to-br from-accent/10 to-accent/5
               hover:from-accent hover:to-accent/90 rounded-[1.2rem] sm:rounded-[2rem] p-4 sm:p-6
               transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-2xl active:scale-95

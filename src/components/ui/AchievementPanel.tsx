@@ -28,7 +28,7 @@ export function AchievementPanel({ isOpen, onClose }: AchievementPanelProps) {
       {/* Header */}
       <div className="flex items-center justify-between px-5 py-4 bg-primary text-white sticky top-0 z-10">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center">
+          <div className="w-10 h-10 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center" aria-hidden="true">
             <Trophy size={20} className="text-white" />
           </div>
           <div>
@@ -39,8 +39,9 @@ export function AchievementPanel({ isOpen, onClose }: AchievementPanelProps) {
         <button
           onClick={onClose}
           className="p-1 hover:bg-white/20 rounded-lg transition-colors cursor-pointer"
+          aria-label="Close achievements panel"
         >
-          <X size={18} />
+          <X size={18} aria-hidden="true" />
         </button>
       </div>
 
@@ -56,11 +57,14 @@ export function AchievementPanel({ isOpen, onClose }: AchievementPanelProps) {
       </div>
 
       {/* Filter Buttons */}
-      <div className="flex items-center gap-2 px-5 py-3 border-b border-primary/10">
+      <div className="flex items-center gap-2 px-5 py-3 border-b border-primary/10" role="tablist" aria-label="Achievement filters">
         {(['all', 'unlocked', 'locked'] as const).map((f) => (
           <button
             key={f}
             onClick={() => setFilter(f)}
+            aria-label={`Show ${f} achievements`}
+            aria-pressed={filter === f}
+            role="tab"
             className={`
               px-4 py-1.5 rounded-lg text-xs font-medium uppercase tracking-wide transition-all
               ${filter === f

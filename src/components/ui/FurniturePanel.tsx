@@ -58,17 +58,21 @@ export function FurniturePanel({ isOpen, onClose }: FurniturePanelProps) {
         <button
           onClick={onClose}
           className="p-1 hover:bg-white/20 rounded-lg transition-colors cursor-pointer"
+          aria-label="Close furniture panel"
         >
-          <X size={18} />
+          <X size={18} aria-hidden="true" />
         </button>
       </div>
 
       {/* Category tabs */}
-      <div className="flex flex-wrap gap-1 p-2 bg-gray-50 border-b border-gray-100">
+      <div className="flex flex-wrap gap-1 p-2 bg-gray-50 border-b border-gray-100" role="tablist">
         {furnitureCategories.map((cat) => (
           <button
             key={cat.id}
             onClick={() => setActiveCategory(cat.id)}
+            aria-label={`Show ${cat.name} furniture`}
+            aria-selected={activeCategory === cat.id}
+            role="tab"
             className={`
               flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium
               transition-all cursor-pointer
@@ -78,7 +82,7 @@ export function FurniturePanel({ isOpen, onClose }: FurniturePanelProps) {
               }
             `}
           >
-            {categoryIcons[cat.id]}
+            <span aria-hidden="true">{categoryIcons[cat.id]}</span>
             {cat.name}
           </button>
         ))}
@@ -91,6 +95,7 @@ export function FurniturePanel({ isOpen, onClose }: FurniturePanelProps) {
             <button
               key={furniture.type}
               onClick={() => handleAddFurniture(furniture)}
+              aria-label={`Add ${furniture.name}, ${furniture.width} by ${furniture.height} feet`}
               className="group p-3 rounded-xl border-2 border-gray-100 hover:border-primary
                 bg-white hover:bg-primary/5 transition-all cursor-pointer text-left"
             >

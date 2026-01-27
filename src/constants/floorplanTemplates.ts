@@ -17,6 +17,183 @@ const createCellKey = (x: number, y: number) => `${x},${y}`;
 const isBlocked = (x: number, y: number, blockedCells: Set<string>) =>
   blockedCells.has(createCellKey(x, y));
 
+/**
+ * Finds a valid starting point within a bounding box by searching from center outward in a spiral.
+ * A valid point is non-blocked and not a wall.
+ * @param minX - Left boundary of search area
+ * @param maxX - Right boundary of search area
+ * @param minY - Top boundary of search area
+ * @param maxY - Bottom boundary of search area
+ * @param gridWidth - Grid width for bounds checking
+ * @param gridHeight - Grid height for bounds checking
+ * @param cells - Current cell map to check for walls
+ * @param blockedCells - Set of blocked cell keys
+ * @returns [x, y] coordinates or null if no valid point found
+ */
+const findValidStartingPoint = (
+  minX: number,
+  maxX: number,
+  minY: number,
+  maxY: number,
+  gridWidth: number,
+  gridHeight: number,
+  cells: Map<string, CellData>,
+  blockedCells: Set<string>
+): [number, number] | null => {
+  // Clamp bounds to grid
+  minX = Math.max(0, minX);
+  minY = Math.max(0, minY);
+  maxX = Math.min(gridWidth - 1, maxX);
+  maxY = Math.min(gridHeight - 1, maxY);
+
+  const centerX = Math.floor((minX + maxX) / 2);
+  const centerY = Math.floor((minY + maxY) / 2);
+
+  // Check center point first
+  const centerKey = createCellKey(centerX, centerY);
+  if (!isBlocked(centerX, centerY, blockedCells) && cells.get(centerKey)?.type !== 'wall') {
+    return [centerX, centerY];
+  }
+
+  // Spiral search: check positions at increasing distances from center
+  const maxRadius = Math.max(maxX - minX, maxY - minY);
+
+  for (let radius = 1; radius <= maxRadius; radius++) {
+    // Check all points at this radius from center
+    for (let dx = -radius; dx <= radius; dx++) {
+      for (let dy = -radius; dy <= radius; dy++) {
+        // Only check perimeter of the square at this radius
+        if (Math.abs(dx) !== radius && Math.abs(dy) !== radius) continue;
+
+        const x = centerX + dx;
+        const y = centerY + dy;
+
+        if (x < minX || x > maxX || y < minY || y > maxY) continue;
+        if (x < 0 || x >= gridWidth || y < 0 || y >= gridHeight) continue;
+
+        const key = createCellKey(x, y);
+        if (!isBlocked(x, y, blockedCells) && cells.get(key)?.type !== 'wall') {
+          return [x, y];
+        }
+      }
+    }
+  }
+
+  return null;
+};
+
+/**
+ * Validates a template result for common issues.
+ * Logs errors but does not throw - returns validation result.
+ */
+interface ValidationResult {
+  isValid: boolean;
+  errors: string[];
+}
+
+const validateTemplate = (
+  _cells: Map<string, CellData>,
+  rooms: Room[],
+  doors: DoorElement[],
+  gridWidth: number,
+  gridHeight: number
+): ValidationResult => {
+  const errors: string[] = [];
+
+  // Check for empty rooms
+  for (const room of rooms) {
+    if (room.cells.length === 0) {
+      errors.push(`Room "${room.label}" has no cells`);
+    }
+    // Check for rooms too small (< 4 sq ft)
+    if (room.cells.length > 0 && room.cells.length < 4) {
+      errors.push(`Room "${room.label}" is too small (${room.cells.length} sq ft, minimum 4)`);
+    }
+  }
+
+  // Check for overlapping cells (cell belongs to multiple rooms)
+  const cellToRooms = new Map<string, string[]>();
+  for (const room of rooms) {
+    for (const cellKey of room.cells) {
+      if (!cellToRooms.has(cellKey)) {
+        cellToRooms.set(cellKey, []);
+      }
+      const roomList = cellToRooms.get(cellKey);
+      if (roomList && room.label) {
+        roomList.push(room.label);
+      }
+    }
+  }
+
+  for (const [cellKey, roomLabels] of cellToRooms.entries()) {
+    if (roomLabels.length > 1) {
+      errors.push(`Cell ${cellKey} belongs to multiple rooms: ${roomLabels.join(', ')}`);
+    }
+  }
+
+  // Check doors are within bounds
+  for (const door of doors) {
+    if (door.x < 0 || door.x >= gridWidth || door.y < 0 || door.y >= gridHeight) {
+      errors.push(`Door "${door.id}" is out of bounds at (${door.x}, ${door.y})`);
+    }
+  }
+
+  return {
+    isValid: errors.length === 0,
+    errors
+  };
+};
+
+/**
+ * Creates a minimal valid fallback state when template generation fails.
+ */
+const createMinimalValidState = (
+  gridWidth: number,
+  gridHeight: number
+): { cells: Map<string, CellData>; rooms: Room[]; doors: DoorElement[] } => {
+  const cells = new Map<string, CellData>();
+  const rooms: Room[] = [];
+
+  // Create a simple rectangular room in the center
+  const roomWidth = Math.max(4, Math.floor(gridWidth * 0.6));
+  const roomHeight = Math.max(4, Math.floor(gridHeight * 0.6));
+  const startX = Math.floor((gridWidth - roomWidth) / 2);
+  const startY = Math.floor((gridHeight - roomHeight) / 2);
+
+  const roomId = `room_fallback_${Date.now()}`;
+  const roomCells: string[] = [];
+
+  // Draw walls
+  for (let x = startX; x < startX + roomWidth; x++) {
+    cells.set(createCellKey(x, startY), { type: 'wall' });
+    cells.set(createCellKey(x, startY + roomHeight - 1), { type: 'wall' });
+  }
+  for (let y = startY; y < startY + roomHeight; y++) {
+    cells.set(createCellKey(startX, y), { type: 'wall' });
+    cells.set(createCellKey(startX + roomWidth - 1, y), { type: 'wall' });
+  }
+
+  // Fill interior
+  for (let x = startX + 1; x < startX + roomWidth - 1; x++) {
+    for (let y = startY + 1; y < startY + roomHeight - 1; y++) {
+      const key = createCellKey(x, y);
+      roomCells.push(key);
+      cells.set(key, { type: 'floor', roomId, color: colors.rooms[0] });
+    }
+  }
+
+  rooms.push({
+    id: roomId,
+    cells: roomCells,
+    color: colors.rooms[0],
+    label: 'Room',
+    area: roomCells.length,
+    perimeter: calculatePerimeter(roomCells)
+  });
+
+  return { cells, rooms, doors: [] };
+};
+
 const createWall = (x: number, y: number, cells: Map<string, CellData>, blockedCells: Set<string>) => {
   if (!isBlocked(x, y, blockedCells)) {
     cells.set(createCellKey(x, y), { type: 'wall' });
@@ -134,54 +311,102 @@ const studioTemplate: FloorplanTemplate = {
       orientation: 'vertical'
     });
 
-    // Fill bathroom
-    const bathroomCells = floodFillRoom(
+    // Mark door gap as explicitly empty (not a wall)
+    const doorGapKey = createCellKey(bathroomStartX + bathroomWidth, bathroomDoorY);
+    cells.delete(doorGapKey);
+
+    // Fill bathroom using findValidStartingPoint
+    const bathroomStartPoint = findValidStartingPoint(
       bathroomStartX + 1,
+      bathroomStartX + bathroomWidth - 1,
       bathroomStartY + 1,
+      gridHeight - 2,
       gridWidth,
       gridHeight,
       cells,
       blockedCells
     );
-    const bathroomColor = colors.rooms[0];
-    const bathroomId = `room_bathroom_${Date.now()}`;
-    bathroomCells.forEach(cellKey => {
-      cells.set(cellKey, { type: 'floor', roomId: bathroomId, color: bathroomColor });
-    });
 
-    // Fill main living area
-    const livingCells = floodFillRoom(
-      Math.floor(gridWidth / 2),
-      Math.floor(gridHeight / 2),
-      gridWidth,
-      gridHeight,
-      cells,
-      blockedCells
-    );
-    const livingColor = colors.rooms[1];
-    const livingId = `room_living_${Date.now() + 1}`;
-    livingCells.forEach(cellKey => {
-      cells.set(cellKey, { type: 'floor', roomId: livingId, color: livingColor });
-    });
+    let bathroomCells: string[] = [];
+    if (bathroomStartPoint) {
+      bathroomCells = floodFillRoom(
+        bathroomStartPoint[0],
+        bathroomStartPoint[1],
+        gridWidth,
+        gridHeight,
+        cells,
+        blockedCells
+      );
+    }
 
-    const rooms: Room[] = [
-      {
+    // Only add bathroom if it has cells
+    const rooms: Room[] = [];
+    if (bathroomCells.length > 0) {
+      const bathroomColor = colors.rooms[0];
+      const bathroomId = `room_bathroom_${Date.now()}`;
+      bathroomCells.forEach(cellKey => {
+        cells.set(cellKey, { type: 'floor', roomId: bathroomId, color: bathroomColor });
+      });
+      rooms.push({
         id: bathroomId,
         cells: bathroomCells,
         color: bathroomColor,
         label: 'Bathroom',
         area: bathroomCells.length,
         perimeter: calculatePerimeter(bathroomCells)
-      },
-      {
+      });
+    }
+
+    // Fill main living area using findValidStartingPoint
+    const livingStartPoint = findValidStartingPoint(
+      bathroomWidth + 1,
+      gridWidth - 2,
+      1,
+      gridHeight - 2,
+      gridWidth,
+      gridHeight,
+      cells,
+      blockedCells
+    );
+
+    let livingCells: string[] = [];
+    if (livingStartPoint) {
+      livingCells = floodFillRoom(
+        livingStartPoint[0],
+        livingStartPoint[1],
+        gridWidth,
+        gridHeight,
+        cells,
+        blockedCells
+      );
+    }
+
+    // Add living area if it has cells, otherwise ensure we have at least one room
+    if (livingCells.length > 0) {
+      const livingColor = colors.rooms[rooms.length % colors.rooms.length];
+      const livingId = `room_living_${Date.now() + 1}`;
+      livingCells.forEach(cellKey => {
+        cells.set(cellKey, { type: 'floor', roomId: livingId, color: livingColor });
+      });
+      rooms.push({
         id: livingId,
         cells: livingCells,
         color: livingColor,
         label: 'Living Area',
         area: livingCells.length,
         perimeter: calculatePerimeter(livingCells)
+      });
+    }
+
+    // Validate the result
+    const validation = validateTemplate(cells, rooms, doors, gridWidth, gridHeight);
+    if (!validation.isValid) {
+      console.warn('Studio template validation failed:', validation.errors);
+      // If we have no valid rooms, return minimal state
+      if (rooms.filter(r => r.cells.length >= 4).length === 0) {
+        return createMinimalValidState(gridWidth, gridHeight);
       }
-    ];
+    }
 
     return { cells, rooms, doors };
   }
@@ -257,41 +482,155 @@ const oneBedroomTemplate: FloorplanTemplate = {
       }
 
       // Doors
+      const bedroomDoorY = Math.floor(gridHeight / 2);
+      const bathroomDoorY = bathroomStartY + Math.floor(bathroomDepth / 2);
       doors.push({
         id: `door_bedroom_${Date.now()}`,
         x: bedroomWidth,
-        y: Math.floor(gridHeight / 2),
+        y: bedroomDoorY,
         orientation: 'vertical'
       });
       doors.push({
         id: `door_bathroom_${Date.now()}`,
         x: bathroomStartX,
-        y: bathroomStartY + Math.floor(bathroomDepth / 2),
+        y: bathroomDoorY,
         orientation: 'vertical'
       });
 
-      // Fill rooms
-      const bedroomCells = floodFillRoom(Math.floor(bedroomWidth / 2), Math.floor(gridHeight / 2), gridWidth, gridHeight, cells, blockedCells);
-      const bathroomCells = floodFillRoom(bathroomStartX + 1, bathroomStartY + 1, gridWidth, gridHeight, cells, blockedCells);
-      const livingCells = floodFillRoom(bedroomWidth + Math.floor((bathroomStartX - bedroomWidth) / 2), Math.floor(gridHeight / 2), gridWidth, gridHeight, cells, blockedCells);
+      // Mark door gaps as explicitly empty
+      cells.delete(createCellKey(bedroomWidth, bedroomDoorY));
+      cells.delete(createCellKey(bathroomStartX, bathroomDoorY));
 
-      const bedroomId = `room_bedroom_${Date.now()}`;
-      const bathroomId = `room_bathroom_${Date.now() + 1}`;
-      const livingId = `room_living_${Date.now() + 2}`;
-
-      bedroomCells.forEach(cellKey => cells.set(cellKey, { type: 'floor', roomId: bedroomId, color: colors.rooms[0] }));
-      bathroomCells.forEach(cellKey => cells.set(cellKey, { type: 'floor', roomId: bathroomId, color: colors.rooms[1] }));
-      livingCells.forEach(cellKey => cells.set(cellKey, { type: 'floor', roomId: livingId, color: colors.rooms[2] }));
-
-      return {
+      // Fill rooms using findValidStartingPoint
+      const bedroomStartPoint = findValidStartingPoint(
+        1,
+        bedroomWidth - 1,
+        1,
+        gridHeight - 2,
+        gridWidth,
+        gridHeight,
         cells,
-        rooms: [
-          { id: bedroomId, cells: bedroomCells, color: colors.rooms[0], label: 'Bedroom', area: bedroomCells.length, perimeter: calculatePerimeter(bedroomCells) },
-          { id: bathroomId, cells: bathroomCells, color: colors.rooms[1], label: 'Bathroom', area: bathroomCells.length, perimeter: calculatePerimeter(bathroomCells) },
-          { id: livingId, cells: livingCells, color: colors.rooms[2], label: 'Living Area', area: livingCells.length, perimeter: calculatePerimeter(livingCells) }
-        ],
-        doors
-      };
+        blockedCells
+      );
+
+      const bathroomStartPoint = findValidStartingPoint(
+        bathroomStartX + 1,
+        gridWidth - 2,
+        bathroomStartY + 1,
+        gridHeight - 2,
+        gridWidth,
+        gridHeight,
+        cells,
+        blockedCells
+      );
+
+      const livingStartPoint = findValidStartingPoint(
+        bedroomWidth + 1,
+        bathroomStartX - 1,
+        1,
+        bathroomStartY - 1,
+        gridWidth,
+        gridHeight,
+        cells,
+        blockedCells
+      );
+
+      const rooms: Room[] = [];
+      let roomIndex = 0;
+
+      // Bedroom
+      if (bedroomStartPoint) {
+        const bedroomCells = floodFillRoom(
+          bedroomStartPoint[0],
+          bedroomStartPoint[1],
+          gridWidth,
+          gridHeight,
+          cells,
+          blockedCells
+        );
+        if (bedroomCells.length >= 4) {
+          const bedroomId = `room_bedroom_${Date.now()}`;
+          const bedroomColor = colors.rooms[roomIndex % colors.rooms.length];
+          bedroomCells.forEach(cellKey => {
+            cells.set(cellKey, { type: 'floor', roomId: bedroomId, color: bedroomColor });
+          });
+          rooms.push({
+            id: bedroomId,
+            cells: bedroomCells,
+            color: bedroomColor,
+            label: 'Bedroom',
+            area: bedroomCells.length,
+            perimeter: calculatePerimeter(bedroomCells)
+          });
+          roomIndex++;
+        }
+      }
+
+      // Bathroom
+      if (bathroomStartPoint) {
+        const bathroomCells = floodFillRoom(
+          bathroomStartPoint[0],
+          bathroomStartPoint[1],
+          gridWidth,
+          gridHeight,
+          cells,
+          blockedCells
+        );
+        if (bathroomCells.length >= 4) {
+          const bathroomId = `room_bathroom_${Date.now() + 1}`;
+          const bathroomColor = colors.rooms[roomIndex % colors.rooms.length];
+          bathroomCells.forEach(cellKey => {
+            cells.set(cellKey, { type: 'floor', roomId: bathroomId, color: bathroomColor });
+          });
+          rooms.push({
+            id: bathroomId,
+            cells: bathroomCells,
+            color: bathroomColor,
+            label: 'Bathroom',
+            area: bathroomCells.length,
+            perimeter: calculatePerimeter(bathroomCells)
+          });
+          roomIndex++;
+        }
+      }
+
+      // Living area
+      if (livingStartPoint) {
+        const livingCells = floodFillRoom(
+          livingStartPoint[0],
+          livingStartPoint[1],
+          gridWidth,
+          gridHeight,
+          cells,
+          blockedCells
+        );
+        if (livingCells.length >= 4) {
+          const livingId = `room_living_${Date.now() + 2}`;
+          const livingColor = colors.rooms[roomIndex % colors.rooms.length];
+          livingCells.forEach(cellKey => {
+            cells.set(cellKey, { type: 'floor', roomId: livingId, color: livingColor });
+          });
+          rooms.push({
+            id: livingId,
+            cells: livingCells,
+            color: livingColor,
+            label: 'Living Area',
+            area: livingCells.length,
+            perimeter: calculatePerimeter(livingCells)
+          });
+        }
+      }
+
+      // Validate the result
+      const validation = validateTemplate(cells, rooms, doors, gridWidth, gridHeight);
+      if (!validation.isValid) {
+        console.warn('One Bedroom (wide) template validation failed:', validation.errors);
+        if (rooms.filter(r => r.cells.length >= 4).length === 0) {
+          return createMinimalValidState(gridWidth, gridHeight);
+        }
+      }
+
+      return { cells, rooms, doors };
     } else {
       // Tall layout: divide along height (bedroom | living | bathroom)
       const bedroomDepth = Math.floor(gridHeight * 0.4);
@@ -338,41 +677,155 @@ const oneBedroomTemplate: FloorplanTemplate = {
       }
 
       // Doors
+      const bedroomDoorX = Math.floor(gridWidth / 2);
+      const bathroomDoorX = Math.floor(gridWidth / 2);
       doors.push({
         id: `door_bedroom_${Date.now()}`,
-        x: Math.floor(gridWidth / 2),
+        x: bedroomDoorX,
         y: gridHeight - bedroomDepth - 1,
         orientation: 'horizontal'
       });
       doors.push({
         id: `door_bathroom_${Date.now()}`,
-        x: Math.floor(gridWidth / 2),
+        x: bathroomDoorX,
         y: bathroomDepth,
         orientation: 'horizontal'
       });
 
-      // Fill rooms
-      const bedroomCells = floodFillRoom(Math.floor(gridWidth / 2), gridHeight - Math.floor(bedroomDepth / 2), gridWidth, gridHeight, cells, blockedCells);
-      const bathroomCells = floodFillRoom(Math.floor(gridWidth / 2), Math.floor(bathroomDepth / 2), gridWidth, gridHeight, cells, blockedCells);
-      const livingCells = floodFillRoom(Math.floor(gridWidth / 2), bathroomDepth + Math.floor((gridHeight - bedroomDepth - bathroomDepth) / 2), gridWidth, gridHeight, cells, blockedCells);
+      // Mark door gaps as explicitly empty
+      cells.delete(createCellKey(bedroomDoorX, gridHeight - bedroomDepth - 1));
+      cells.delete(createCellKey(bathroomDoorX, bathroomDepth));
 
-      const bedroomId = `room_bedroom_${Date.now()}`;
-      const bathroomId = `room_bathroom_${Date.now() + 1}`;
-      const livingId = `room_living_${Date.now() + 2}`;
-
-      bedroomCells.forEach(cellKey => cells.set(cellKey, { type: 'floor', roomId: bedroomId, color: colors.rooms[0] }));
-      bathroomCells.forEach(cellKey => cells.set(cellKey, { type: 'floor', roomId: bathroomId, color: colors.rooms[1] }));
-      livingCells.forEach(cellKey => cells.set(cellKey, { type: 'floor', roomId: livingId, color: colors.rooms[2] }));
-
-      return {
+      // Fill rooms using findValidStartingPoint
+      const bedroomStartPoint = findValidStartingPoint(
+        1,
+        gridWidth - 2,
+        gridHeight - bedroomDepth,
+        gridHeight - 2,
+        gridWidth,
+        gridHeight,
         cells,
-        rooms: [
-          { id: bedroomId, cells: bedroomCells, color: colors.rooms[0], label: 'Bedroom', area: bedroomCells.length, perimeter: calculatePerimeter(bedroomCells) },
-          { id: bathroomId, cells: bathroomCells, color: colors.rooms[1], label: 'Bathroom', area: bathroomCells.length, perimeter: calculatePerimeter(bathroomCells) },
-          { id: livingId, cells: livingCells, color: colors.rooms[2], label: 'Living Area', area: livingCells.length, perimeter: calculatePerimeter(livingCells) }
-        ],
-        doors
-      };
+        blockedCells
+      );
+
+      const bathroomStartPoint = findValidStartingPoint(
+        1,
+        gridWidth - 2,
+        1,
+        bathroomDepth - 1,
+        gridWidth,
+        gridHeight,
+        cells,
+        blockedCells
+      );
+
+      const livingStartPoint = findValidStartingPoint(
+        1,
+        gridWidth - 2,
+        bathroomDepth + 1,
+        gridHeight - bedroomDepth - 2,
+        gridWidth,
+        gridHeight,
+        cells,
+        blockedCells
+      );
+
+      const rooms: Room[] = [];
+      let roomIndex = 0;
+
+      // Bedroom
+      if (bedroomStartPoint) {
+        const bedroomCells = floodFillRoom(
+          bedroomStartPoint[0],
+          bedroomStartPoint[1],
+          gridWidth,
+          gridHeight,
+          cells,
+          blockedCells
+        );
+        if (bedroomCells.length >= 4) {
+          const bedroomId = `room_bedroom_${Date.now()}`;
+          const bedroomColor = colors.rooms[roomIndex % colors.rooms.length];
+          bedroomCells.forEach(cellKey => {
+            cells.set(cellKey, { type: 'floor', roomId: bedroomId, color: bedroomColor });
+          });
+          rooms.push({
+            id: bedroomId,
+            cells: bedroomCells,
+            color: bedroomColor,
+            label: 'Bedroom',
+            area: bedroomCells.length,
+            perimeter: calculatePerimeter(bedroomCells)
+          });
+          roomIndex++;
+        }
+      }
+
+      // Bathroom
+      if (bathroomStartPoint) {
+        const bathroomCells = floodFillRoom(
+          bathroomStartPoint[0],
+          bathroomStartPoint[1],
+          gridWidth,
+          gridHeight,
+          cells,
+          blockedCells
+        );
+        if (bathroomCells.length >= 4) {
+          const bathroomId = `room_bathroom_${Date.now() + 1}`;
+          const bathroomColor = colors.rooms[roomIndex % colors.rooms.length];
+          bathroomCells.forEach(cellKey => {
+            cells.set(cellKey, { type: 'floor', roomId: bathroomId, color: bathroomColor });
+          });
+          rooms.push({
+            id: bathroomId,
+            cells: bathroomCells,
+            color: bathroomColor,
+            label: 'Bathroom',
+            area: bathroomCells.length,
+            perimeter: calculatePerimeter(bathroomCells)
+          });
+          roomIndex++;
+        }
+      }
+
+      // Living area
+      if (livingStartPoint) {
+        const livingCells = floodFillRoom(
+          livingStartPoint[0],
+          livingStartPoint[1],
+          gridWidth,
+          gridHeight,
+          cells,
+          blockedCells
+        );
+        if (livingCells.length >= 4) {
+          const livingId = `room_living_${Date.now() + 2}`;
+          const livingColor = colors.rooms[roomIndex % colors.rooms.length];
+          livingCells.forEach(cellKey => {
+            cells.set(cellKey, { type: 'floor', roomId: livingId, color: livingColor });
+          });
+          rooms.push({
+            id: livingId,
+            cells: livingCells,
+            color: livingColor,
+            label: 'Living Area',
+            area: livingCells.length,
+            perimeter: calculatePerimeter(livingCells)
+          });
+        }
+      }
+
+      // Validate the result
+      const validation = validateTemplate(cells, rooms, doors, gridWidth, gridHeight);
+      if (!validation.isValid) {
+        console.warn('One Bedroom (tall) template validation failed:', validation.errors);
+        if (rooms.filter(r => r.cells.length >= 4).length === 0) {
+          return createMinimalValidState(gridWidth, gridHeight);
+        }
+      }
+
+      return { cells, rooms, doors };
     }
   }
 };
@@ -458,28 +911,140 @@ const twoRoomTemplate: FloorplanTemplate = {
         orientation: 'vertical'
       });
 
-      // Fill rooms
-      const leftCells = floodFillRoom(Math.floor(bathroomStartX / 2), Math.floor(gridHeight / 2), gridWidth, gridHeight, cells, blockedCells);
-      const bathroomCells = floodFillRoom(bathroomStartX + Math.floor(bathroomWidth / 2), Math.floor(gridHeight / 2), gridWidth, gridHeight, cells, blockedCells);
-      const rightCells = floodFillRoom(bathroomStartX + bathroomWidth + Math.floor((gridWidth - bathroomStartX - bathroomWidth) / 2), Math.floor(gridHeight / 2), gridWidth, gridHeight, cells, blockedCells);
+      // Mark door gaps as explicitly empty
+      cells.delete(createCellKey(bathroomStartX - 1, doorY));
+      cells.delete(createCellKey(bathroomStartX + bathroomWidth, doorY));
 
-      const leftId = `room_left_${Date.now()}`;
-      const bathroomId = `room_bathroom_${Date.now() + 1}`;
-      const rightId = `room_right_${Date.now() + 2}`;
-
-      leftCells.forEach(cellKey => cells.set(cellKey, { type: 'floor', roomId: leftId, color: colors.rooms[0] }));
-      bathroomCells.forEach(cellKey => cells.set(cellKey, { type: 'floor', roomId: bathroomId, color: colors.rooms[1] }));
-      rightCells.forEach(cellKey => cells.set(cellKey, { type: 'floor', roomId: rightId, color: colors.rooms[2] }));
-
-      return {
+      // Fill rooms using findValidStartingPoint
+      const leftStartPoint = findValidStartingPoint(
+        1,
+        bathroomStartX - 2,
+        1,
+        gridHeight - 2,
+        gridWidth,
+        gridHeight,
         cells,
-        rooms: [
-          { id: leftId, cells: leftCells, color: colors.rooms[0], label: 'Room 1', area: leftCells.length, perimeter: calculatePerimeter(leftCells) },
-          { id: bathroomId, cells: bathroomCells, color: colors.rooms[1], label: 'Bathroom', area: bathroomCells.length, perimeter: calculatePerimeter(bathroomCells) },
-          { id: rightId, cells: rightCells, color: colors.rooms[2], label: 'Room 2', area: rightCells.length, perimeter: calculatePerimeter(rightCells) }
-        ],
-        doors
-      };
+        blockedCells
+      );
+
+      const bathroomStartPoint = findValidStartingPoint(
+        bathroomStartX + 1,
+        bathroomStartX + bathroomWidth - 1,
+        1,
+        gridHeight - 2,
+        gridWidth,
+        gridHeight,
+        cells,
+        blockedCells
+      );
+
+      const rightStartPoint = findValidStartingPoint(
+        bathroomStartX + bathroomWidth + 1,
+        gridWidth - 2,
+        1,
+        gridHeight - 2,
+        gridWidth,
+        gridHeight,
+        cells,
+        blockedCells
+      );
+
+      const rooms: Room[] = [];
+      let roomIndex = 0;
+
+      // Left room
+      if (leftStartPoint) {
+        const leftCells = floodFillRoom(
+          leftStartPoint[0],
+          leftStartPoint[1],
+          gridWidth,
+          gridHeight,
+          cells,
+          blockedCells
+        );
+        if (leftCells.length >= 4) {
+          const leftId = `room_left_${Date.now()}`;
+          const leftColor = colors.rooms[roomIndex % colors.rooms.length];
+          leftCells.forEach(cellKey => {
+            cells.set(cellKey, { type: 'floor', roomId: leftId, color: leftColor });
+          });
+          rooms.push({
+            id: leftId,
+            cells: leftCells,
+            color: leftColor,
+            label: 'Room 1',
+            area: leftCells.length,
+            perimeter: calculatePerimeter(leftCells)
+          });
+          roomIndex++;
+        }
+      }
+
+      // Bathroom
+      if (bathroomStartPoint) {
+        const bathroomCells = floodFillRoom(
+          bathroomStartPoint[0],
+          bathroomStartPoint[1],
+          gridWidth,
+          gridHeight,
+          cells,
+          blockedCells
+        );
+        if (bathroomCells.length >= 4) {
+          const bathroomId = `room_bathroom_${Date.now() + 1}`;
+          const bathroomColor = colors.rooms[roomIndex % colors.rooms.length];
+          bathroomCells.forEach(cellKey => {
+            cells.set(cellKey, { type: 'floor', roomId: bathroomId, color: bathroomColor });
+          });
+          rooms.push({
+            id: bathroomId,
+            cells: bathroomCells,
+            color: bathroomColor,
+            label: 'Bathroom',
+            area: bathroomCells.length,
+            perimeter: calculatePerimeter(bathroomCells)
+          });
+          roomIndex++;
+        }
+      }
+
+      // Right room
+      if (rightStartPoint) {
+        const rightCells = floodFillRoom(
+          rightStartPoint[0],
+          rightStartPoint[1],
+          gridWidth,
+          gridHeight,
+          cells,
+          blockedCells
+        );
+        if (rightCells.length >= 4) {
+          const rightId = `room_right_${Date.now() + 2}`;
+          const rightColor = colors.rooms[roomIndex % colors.rooms.length];
+          rightCells.forEach(cellKey => {
+            cells.set(cellKey, { type: 'floor', roomId: rightId, color: rightColor });
+          });
+          rooms.push({
+            id: rightId,
+            cells: rightCells,
+            color: rightColor,
+            label: 'Room 2',
+            area: rightCells.length,
+            perimeter: calculatePerimeter(rightCells)
+          });
+        }
+      }
+
+      // Validate the result
+      const validation = validateTemplate(cells, rooms, doors, gridWidth, gridHeight);
+      if (!validation.isValid) {
+        console.warn('Two Room (wide) template validation failed:', validation.errors);
+        if (rooms.filter(r => r.cells.length >= 4).length === 0) {
+          return createMinimalValidState(gridWidth, gridHeight);
+        }
+      }
+
+      return { cells, rooms, doors };
     } else {
       // Tall layout: Room1 (back) | Bathroom (middle) | Room2 (front) - horizontal divisions
       const bathroomDepth = Math.max(3, Math.floor(gridHeight * 0.25));
@@ -550,28 +1115,140 @@ const twoRoomTemplate: FloorplanTemplate = {
         orientation: 'horizontal'
       });
 
-      // Fill rooms
-      const backCells = floodFillRoom(Math.floor(gridWidth / 2), bathroomStartY + bathroomDepth + Math.floor((gridHeight - bathroomStartY - bathroomDepth) / 2), gridWidth, gridHeight, cells, blockedCells);
-      const bathroomCells = floodFillRoom(Math.floor(gridWidth / 2), bathroomStartY + Math.floor(bathroomDepth / 2), gridWidth, gridHeight, cells, blockedCells);
-      const frontCells = floodFillRoom(Math.floor(gridWidth / 2), Math.floor(bathroomStartY / 2), gridWidth, gridHeight, cells, blockedCells);
+      // Mark door gaps as explicitly empty
+      cells.delete(createCellKey(doorX, bathroomStartY + bathroomDepth));
+      cells.delete(createCellKey(doorX, bathroomStartY));
 
-      const backId = `room_back_${Date.now()}`;
-      const bathroomId = `room_bathroom_${Date.now() + 1}`;
-      const frontId = `room_front_${Date.now() + 2}`;
-
-      backCells.forEach(cellKey => cells.set(cellKey, { type: 'floor', roomId: backId, color: colors.rooms[0] }));
-      bathroomCells.forEach(cellKey => cells.set(cellKey, { type: 'floor', roomId: bathroomId, color: colors.rooms[1] }));
-      frontCells.forEach(cellKey => cells.set(cellKey, { type: 'floor', roomId: frontId, color: colors.rooms[2] }));
-
-      return {
+      // Fill rooms using findValidStartingPoint
+      const backStartPoint = findValidStartingPoint(
+        1,
+        gridWidth - 2,
+        bathroomStartY + bathroomDepth + 1,
+        gridHeight - 2,
+        gridWidth,
+        gridHeight,
         cells,
-        rooms: [
-          { id: backId, cells: backCells, color: colors.rooms[0], label: 'Room 1', area: backCells.length, perimeter: calculatePerimeter(backCells) },
-          { id: bathroomId, cells: bathroomCells, color: colors.rooms[1], label: 'Bathroom', area: bathroomCells.length, perimeter: calculatePerimeter(bathroomCells) },
-          { id: frontId, cells: frontCells, color: colors.rooms[2], label: 'Room 2', area: frontCells.length, perimeter: calculatePerimeter(frontCells) }
-        ],
-        doors
-      };
+        blockedCells
+      );
+
+      const bathroomStartPoint = findValidStartingPoint(
+        1,
+        gridWidth - 2,
+        bathroomStartY + 1,
+        bathroomStartY + bathroomDepth - 1,
+        gridWidth,
+        gridHeight,
+        cells,
+        blockedCells
+      );
+
+      const frontStartPoint = findValidStartingPoint(
+        1,
+        gridWidth - 2,
+        1,
+        bathroomStartY - 1,
+        gridWidth,
+        gridHeight,
+        cells,
+        blockedCells
+      );
+
+      const rooms: Room[] = [];
+      let roomIndex = 0;
+
+      // Back room
+      if (backStartPoint) {
+        const backCells = floodFillRoom(
+          backStartPoint[0],
+          backStartPoint[1],
+          gridWidth,
+          gridHeight,
+          cells,
+          blockedCells
+        );
+        if (backCells.length >= 4) {
+          const backId = `room_back_${Date.now()}`;
+          const backColor = colors.rooms[roomIndex % colors.rooms.length];
+          backCells.forEach(cellKey => {
+            cells.set(cellKey, { type: 'floor', roomId: backId, color: backColor });
+          });
+          rooms.push({
+            id: backId,
+            cells: backCells,
+            color: backColor,
+            label: 'Room 1',
+            area: backCells.length,
+            perimeter: calculatePerimeter(backCells)
+          });
+          roomIndex++;
+        }
+      }
+
+      // Bathroom
+      if (bathroomStartPoint) {
+        const bathroomCells = floodFillRoom(
+          bathroomStartPoint[0],
+          bathroomStartPoint[1],
+          gridWidth,
+          gridHeight,
+          cells,
+          blockedCells
+        );
+        if (bathroomCells.length >= 4) {
+          const bathroomId = `room_bathroom_${Date.now() + 1}`;
+          const bathroomColor = colors.rooms[roomIndex % colors.rooms.length];
+          bathroomCells.forEach(cellKey => {
+            cells.set(cellKey, { type: 'floor', roomId: bathroomId, color: bathroomColor });
+          });
+          rooms.push({
+            id: bathroomId,
+            cells: bathroomCells,
+            color: bathroomColor,
+            label: 'Bathroom',
+            area: bathroomCells.length,
+            perimeter: calculatePerimeter(bathroomCells)
+          });
+          roomIndex++;
+        }
+      }
+
+      // Front room
+      if (frontStartPoint) {
+        const frontCells = floodFillRoom(
+          frontStartPoint[0],
+          frontStartPoint[1],
+          gridWidth,
+          gridHeight,
+          cells,
+          blockedCells
+        );
+        if (frontCells.length >= 4) {
+          const frontId = `room_front_${Date.now() + 2}`;
+          const frontColor = colors.rooms[roomIndex % colors.rooms.length];
+          frontCells.forEach(cellKey => {
+            cells.set(cellKey, { type: 'floor', roomId: frontId, color: frontColor });
+          });
+          rooms.push({
+            id: frontId,
+            cells: frontCells,
+            color: frontColor,
+            label: 'Room 2',
+            area: frontCells.length,
+            perimeter: calculatePerimeter(frontCells)
+          });
+        }
+      }
+
+      // Validate the result
+      const validation = validateTemplate(cells, rooms, doors, gridWidth, gridHeight);
+      if (!validation.isValid) {
+        console.warn('Two Room (tall) template validation failed:', validation.errors);
+        if (rooms.filter(r => r.cells.length >= 4).length === 0) {
+          return createMinimalValidState(gridWidth, gridHeight);
+        }
+      }
+
+      return { cells, rooms, doors };
     }
   }
 };

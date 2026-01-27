@@ -223,6 +223,9 @@ const floodFillRoom = (
     const cell = cells.get(cellKey);
     if (cell?.type === 'wall') continue;
 
+    // Skip cells that already belong to another room
+    if (cell?.roomId) continue;
+
     visited.add(cellKey);
     roomCells.push(cellKey);
 
@@ -952,6 +955,37 @@ const twoRoomTemplate: FloorplanTemplate = {
       const rooms: Room[] = [];
       let roomIndex = 0;
 
+      // Create rooms in order: bathroom first (enclosed space), then left and right rooms
+      // This prevents overlapping cells since bathroom is enclosed by walls
+
+      // Bathroom (create first to claim its enclosed space)
+      if (bathroomStartPoint) {
+        const bathroomCells = floodFillRoom(
+          bathroomStartPoint[0],
+          bathroomStartPoint[1],
+          gridWidth,
+          gridHeight,
+          cells,
+          blockedCells
+        );
+        if (bathroomCells.length >= 4) {
+          const bathroomId = `room_bathroom_${Date.now() + 1}`;
+          const bathroomColor = colors.rooms[roomIndex % colors.rooms.length];
+          bathroomCells.forEach(cellKey => {
+            cells.set(cellKey, { type: 'floor', roomId: bathroomId, color: bathroomColor });
+          });
+          rooms.push({
+            id: bathroomId,
+            cells: bathroomCells,
+            color: bathroomColor,
+            label: 'Bathroom',
+            area: bathroomCells.length,
+            perimeter: calculatePerimeter(bathroomCells)
+          });
+          roomIndex++;
+        }
+      }
+
       // Left room
       if (leftStartPoint) {
         const leftCells = floodFillRoom(
@@ -975,34 +1009,6 @@ const twoRoomTemplate: FloorplanTemplate = {
             label: 'Room 1',
             area: leftCells.length,
             perimeter: calculatePerimeter(leftCells)
-          });
-          roomIndex++;
-        }
-      }
-
-      // Bathroom
-      if (bathroomStartPoint) {
-        const bathroomCells = floodFillRoom(
-          bathroomStartPoint[0],
-          bathroomStartPoint[1],
-          gridWidth,
-          gridHeight,
-          cells,
-          blockedCells
-        );
-        if (bathroomCells.length >= 4) {
-          const bathroomId = `room_bathroom_${Date.now() + 1}`;
-          const bathroomColor = colors.rooms[roomIndex % colors.rooms.length];
-          bathroomCells.forEach(cellKey => {
-            cells.set(cellKey, { type: 'floor', roomId: bathroomId, color: bathroomColor });
-          });
-          rooms.push({
-            id: bathroomId,
-            cells: bathroomCells,
-            color: bathroomColor,
-            label: 'Bathroom',
-            area: bathroomCells.length,
-            perimeter: calculatePerimeter(bathroomCells)
           });
           roomIndex++;
         }

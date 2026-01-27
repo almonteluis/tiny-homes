@@ -5,6 +5,7 @@ import { Grid } from './Grid';
 import { Furniture3D } from './Furniture3D';
 import { MathChallenge3D } from './MathChallenge3D';
 import { BlueprintLabels } from './BlueprintLabels';
+import { BusShell } from './BusShell';
 import { useDesignStore } from '../../stores/designStore';
 import { useToolStore } from '../../stores/toolStore';
 import { useSelectionStore } from '../../stores/selectionStore';
@@ -35,7 +36,7 @@ function ScaleMarker() {
 }
 
 function SceneContent() {
-  const { gridWidth, gridHeight, furniture } = useDesignStore();
+  const { gridWidth, gridHeight, furniture, houseType } = useDesignStore();
   const { currentTool } = useToolStore();
   const { isDragging } = useSelectionStore();
   const controlsRef = useRef<any>(null);
@@ -121,6 +122,8 @@ function SceneContent() {
       <directionalLight position={[-10, 10, -10]} intensity={0.3} />
 
       <Suspense fallback={null}>
+        {/* Bus shell renders before grid so translucent geometry appears behind opaque objects */}
+        {houseType === 'school-bus' && <BusShell gridWidth={gridWidth} gridHeight={gridHeight} />}
         <Grid />
         {furniture.map((item) => (
           <Furniture3D key={item.id} item={item} />

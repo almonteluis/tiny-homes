@@ -154,7 +154,8 @@ export function BudgetCard() {
   const furniture = useDesignStore((state) => state.furniture);
   const { currentLevel, setLevel, budgetEnabled, toggleBudgetEnabled } = useBudgetStore();
   const [showLevelDropdown, setShowLevelDropdown] = useState(false);
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  // Start collapsed on mobile (< 640px) for better UX
+  const [isCollapsed, setIsCollapsed] = useState(() => window.innerWidth < 640);
 
   const totalArea = rooms.reduce((sum, room) => sum + room.area, 0);
   const totalPerimeter = rooms.reduce((sum, room) => sum + room.perimeter, 0);

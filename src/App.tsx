@@ -27,6 +27,11 @@ function App() {
   const [isSaveLoadOpen, setIsSaveLoadOpen] = useState(false);
   const [lastSaveStatus, setLastSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
 
+  const handleQuestionCreated = () => {
+    // Automatically open the math challenge when a question is created
+    setIsMathChallengeOpen(true);
+  };
+
   // Enable keyboard shortcuts
   useKeyboardShortcuts();
 
@@ -93,6 +98,7 @@ function App() {
       <QuestionCreator
         isOpen={isQuestionCreatorOpen}
         onClose={() => setIsQuestionCreatorOpen(false)}
+        onChallengeReady={handleQuestionCreated}
       />
       <MathChallenge
         isOpen={isMathChallengeOpen}

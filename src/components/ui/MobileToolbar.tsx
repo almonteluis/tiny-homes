@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, memo } from "react";
 import {
   MousePointer2,
   Square,
@@ -37,7 +37,7 @@ interface MobileToolButtonProps {
   label?: string;
 }
 
-function MobileToolButton({
+const MobileToolButton = memo(function MobileToolButton({
   icon,
   isActive,
   onClick,
@@ -81,9 +81,9 @@ function MobileToolButton({
       )}
     </button>
   );
-}
+});
 
-export function MobileToolbar() {
+export const MobileToolbar = memo(function MobileToolbar() {
   const { currentTool, setTool, roomColorIndex } = useToolStore();
   const { undo, redo, canUndo, canRedo } = useHistoryStore();
   const [isExpanded, setIsExpanded] = useState(false);
@@ -293,4 +293,4 @@ export function MobileToolbar() {
       />
     </>
   );
-}
+});

@@ -243,3 +243,19 @@ a,
     display: inline;
   }
 }
+
+/* Size utilities for very small screens */
+.size-16 {
+  width: 0.625rem;
+  height: 0.625rem;
+}
+
+.size-18 {
+  width: 0.6875rem;
+  height: 0.6875rem;
+}
+
+.size-24 {
+  width: 0.875rem;
+  height: 0.875rem;
+}

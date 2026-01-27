@@ -65,9 +65,9 @@ function ProgressStep({
   const isPast = step < current;
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-1.5 sm:gap-2">
       <div className={`
-        w-8 h-8 rounded-full border-2 flex items-center justify-center transition-all duration-300
+        w-6 h-6 sm:w-8 sm:h-8 rounded-full border-2 flex items-center justify-center transition-all duration-300
         ${isActive
           ? 'bg-white border-white text-[#1e3a8a]'
           : isPast
@@ -76,15 +76,15 @@ function ProgressStep({
         }
       `}>
         {isPast ? (
-          <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="3">
+          <svg viewBox="0 0 24 24" className="w-3 h-3 sm:w-4 sm:h-4" fill="none" stroke="currentColor" strokeWidth="3">
             <path d="M5 13l4 4L19 7" />
           </svg>
         ) : (
-          <span className="text-xs font-bold">{step}</span>
+          <span className="text-[10px] sm:text-xs font-bold">{step}</span>
         )}
       </div>
       <span className={`
-        text-xs font-mono uppercase tracking-wider transition-colors duration-300
+        text-[9px] sm:text-xs font-mono uppercase tracking-wider transition-colors duration-300 hidden xs:block
         ${isActive || isPast ? 'text-white' : 'text-white/40'}
       `}>
         {label}
@@ -272,16 +272,16 @@ function App() {
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
-            className="fixed top-0 left-0 right-0 z-50 flex justify-center py-3 pointer-events-none"
+            className="fixed top-0 left-0 right-0 z-50 flex justify-center py-2 sm:py-3 pointer-events-none"
             style={{
               background: 'linear-gradient(to bottom, rgba(30, 58, 138, 0.95) 0%, transparent 100%)'
             }}
           >
-            <div className="flex items-center gap-6">
+            <div className="flex items-center gap-3 sm:gap-4 md:gap-6">
               <ProgressStep step={1} current={showTemplate ? 2 : 1} label="Structure" />
-              <div className="w-12 h-px bg-white/20" />
+              <div className="w-6 sm:w-8 md:w-12 h-px bg-white/20" />
               <ProgressStep step={2} current={showTemplate ? 2 : 1} label="Layout" />
-              <div className="w-12 h-px bg-white/20" />
+              <div className="w-6 sm:w-8 md:w-12 h-px bg-white/20" />
               <ProgressStep step={3} current={gameState === 'playing' ? 3 : 1} label="Design" />
             </div>
           </motion.div>

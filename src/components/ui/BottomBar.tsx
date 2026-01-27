@@ -1,4 +1,5 @@
-import { Calculator, Users, Download, Save, GraduationCap, AlertCircle, Sparkles } from 'lucide-react';
+import { Calculator, Users, Download, Save, GraduationCap, AlertCircle, Sparkles, ChevronDown, ChevronUp, X, Minus } from 'lucide-react';
+import { useState } from 'react';
 import { useDesignStore } from '../../stores/designStore';
 import { useBudgetCalculation } from '../../hooks/useBudgetCalculation';
 import { downloadDesign, saveDesign } from '../../utils/storage';
@@ -50,7 +51,7 @@ function ActionButton({
         className={`${baseStyles} ${variantStyles[variant]} ${disabled ? 'opacity-30 cursor-not-allowed' : ''}`}
         aria-label={label || undefined}
       >
-        <div className="w-10 h-10 rounded-xl flex items-center justify-center">
+        <div className="w-10 h-10 rounded-xl flex items-center justify-center sm:hidden">
           <Icon size={18} />
         </div>
         {label !== undefined && label !== null && (
@@ -60,9 +61,9 @@ function ActionButton({
         )}
       </button>
 
-      {/* Hover tooltip */}
+      {/* Hover tooltip - Desktop only */}
       {showTooltip && tooltipText && (
-        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 px-3 py-1.5 bg-primary text-white text-[10px] font-medium rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap pointer-events-none">
+        <div className="hidden sm:block absolute bottom-full left-1/2 -translate-x-1/2 mb-3 px-3 py-1.5 bg-primary text-white text-[10px] font-medium rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap pointer-events-none">
           <div className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 w-2 h-2 bg-primary rotate-45" />
           {tooltipText}
         </div>
@@ -74,6 +75,7 @@ function ActionButton({
 export function BottomBar({ onOpenQuestionCreator, onOpenMathChallenge, onOpenSaveLoad }: BottomBarProps) {
   const { rooms, houseType, cells, furniture, doors, windows } = useDesignStore();
   const { isOverBudget, budgetCap } = useBudgetCalculation();
+  const [showMobileMenu, setShowMobileMenu] = useState(false);
 
   const hasRooms = rooms.length > 0;
   const canChallenge = hasRooms && !isOverBudget;
@@ -103,7 +105,7 @@ export function BottomBar({ onOpenQuestionCreator, onOpenMathChallenge, onOpenSa
             onClick={() => { onOpenMathChallenge(); triggerHaptic('medium'); }}
             disabled={!canChallenge}
             className={`
-              relative flex items-center gap-2.5 px-5 py-3 rounded-2xl border-2 text-sm font-display font-bold uppercase tracking-wider
+              relative flex items-center gap-2.5 px-4 sm:px-5 py-2.5 sm:py-3 rounded-2xl border-2 text-xs sm:text-sm font-display font-bold uppercase tracking-wider
               transition-all duration-300 overflow-hidden shadow-lg
               ${canChallenge
                 ? 'bg-gradient-to-r from-accent to-accent/90 text-white border-accent hover:shadow-accent/30 hover:shadow-xl hover:-translate-y-0.5'
@@ -124,23 +126,24 @@ export function BottomBar({ onOpenQuestionCreator, onOpenMathChallenge, onOpenSa
             )}
 
             {isOverBudget && hasRooms ? (
-              <AlertCircle size={16} className="animate-pulse" />
+              <AlertCircle size={14} className="sm:size-16 animate-pulse" />
             ) : (
-              <GraduationCap size={16} />
+              <GraduationCap size={14} className="sm:size-16" />
             )}
-            <span>Challenge</span>
+            <span className="hidden xs:inline">Challenge</span>
+            <span className="xs:hidden text-[10px]">Go</span>
           </button>
 
-          {/* Over budget tooltip */}
+          {/* Over budget tooltip - Desktop only */}
           {isOverBudget && hasRooms && budgetCap && (
-            <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 px-3 py-2 bg-red-500 text-white text-xs font-medium rounded-xl shadow-xl opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap pointer-events-none">
+            <div className="hidden sm:block absolute bottom-full left-1/2 -translate-x-1/2 mb-3 px-3 py-2 bg-red-500 text-white text-xs font-medium rounded-xl shadow-xl opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap pointer-events-none">
               <div className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 w-2 h-2 bg-red-500 rotate-45" />
               Over budget! Stay under ${budgetCap.toLocaleString()}
             </div>
           )}
         </div>
 
-        {/* Action Bar - Desktop */}
+        {/* Desktop Action Bar */}
         <div className="hidden lg:flex bg-surface/90 backdrop-blur-xl border border-white/40 rounded-2xl overflow-hidden divide-x divide-primary/10 shadow-xl shadow-primary/5">
           <ActionButton
             icon={Calculator}
@@ -177,7 +180,121 @@ export function BottomBar({ onOpenQuestionCreator, onOpenMathChallenge, onOpenSa
             tooltipText="Export design"
           />
         </div>
+
+        {/* Mobile More Actions Button */}
+        <button
+          onClick={() => { setShowMobileMenu(!showMobileMenu); triggerHaptic('light'); }}
+          className={`
+            lg:hidden p-2.5 sm:p-3 rounded-xl transition-all duration-200
+            ${showMobileMenu
+              ? 'bg-accent/20 text-accent shadow-md'
+              : 'bg-surface/90 backdrop-blur-xl border border-white/40 text-primary/60 hover:text-primary shadow-lg'
+            }
+          `}
+          aria-label={showMobileMenu ? "Close menu" : "More actions"}
+        >
+          {showMobileMenu ? <X size={18} /> : <Minus size={18} />}
+        </button>
       </div>
+
+      {/* Mobile Actions Menu */}
+      {showMobileMenu && (
+        <>
+          {/* Backdrop */}
+          <div
+            className="fixed inset-0 bg-black/20 backdrop-blur-sm z-20 lg:hidden"
+            onClick={() => setShowMobileMenu(false)}
+          />
+
+          {/* Menu */}
+          <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 w-[calc(100vw-2rem)] sm:w-auto bg-surface/95 backdrop-blur-xl border border-white/40 rounded-2xl shadow-2xl overflow-hidden z-30 animate-slide-up">
+            {/* Menu Header */}
+            <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between bg-primary/5">
+              <span className="text-xs font-mono font-bold text-primary/60 uppercase tracking-wider">Actions</span>
+              <div className="flex gap-1">
+                <div className="w-1 h-1 rounded-full bg-primary/20" />
+                <div className="w-1 h-1 rounded-full bg-primary/20" />
+                <div className="w-1 h-1 rounded-full bg-primary/20" />
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="p-2">
+              {/* Calculator / Create Question */}
+              <button
+                onClick={() => { onOpenQuestionCreator(); setShowMobileMenu(false); triggerHaptic('medium'); }}
+                disabled={!hasRooms}
+                className={`
+                  w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all
+                  ${hasRooms
+                    ? 'active:bg-primary/10 text-primary'
+                    : 'opacity-30 cursor-not-allowed text-primary/30'
+                  }
+                `}
+              >
+                <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                  <Calculator size={18} />
+                </div>
+                <div className="flex-1 text-left">
+                  <div className="text-sm font-semibold">Create Question</div>
+                  <div className="text-xs text-primary/50">Generate math from design</div>
+                </div>
+              </button>
+
+              {/* Save/Load */}
+              {onOpenSaveLoad && (
+                <button
+                  onClick={() => { onOpenSaveLoad(); setShowMobileMenu(false); triggerHaptic('medium'); }}
+                  className="w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all active:bg-primary/10 text-primary"
+                >
+                  <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                    <Save size={18} />
+                  </div>
+                  <div className="flex-1 text-left">
+                    <div className="text-sm font-semibold">Save / Load</div>
+                    <div className="text-xs text-primary/50">Manage your designs</div>
+                  </div>
+                </button>
+              )}
+
+              {/* Export */}
+              <button
+                onClick={() => { handleExport(); setShowMobileMenu(false); triggerHaptic('medium'); }}
+                className="w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all active:bg-primary/10 text-primary"
+              >
+                <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                  <Download size={18} />
+                </div>
+                <div className="flex-1 text-left">
+                  <div className="text-sm font-semibold">Export Design</div>
+                  <div className="text-xs text-primary/50">Download as JSON</div>
+                </div>
+              </button>
+
+              {/* Partner - Coming Soon */}
+              <button
+                onClick={() => { triggerHaptic('light'); }}
+                className="w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all active:bg-primary/10 text-primary/50"
+              >
+                <div className="w-10 h-10 rounded-lg bg-primary/5 flex items-center justify-center">
+                  <Users size={18} />
+                </div>
+                <div className="flex-1 text-left">
+                  <div className="text-sm font-semibold">Find Partner</div>
+                  <div className="text-xs text-primary/30">Coming soon</div>
+                </div>
+              </button>
+            </div>
+
+            {/* Menu Footer */}
+            <div className="px-4 py-2 bg-primary/5 border-t border-white/10 flex items-center justify-center gap-2">
+              <Minus size={10} className="text-primary/20" />
+              <span className="text-[10px] text-primary/40 font-medium">Tap outside to close</span>
+              <Minus size={10} className="text-primary/20" />
+            </div>
+          </div>
+        </>
+      )}
 
       {/* Corner accent dots - architectural detail */}
       <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 flex items-center gap-1.5 opacity-30">

@@ -28,9 +28,9 @@ export function initializeInteractionListeners() {
     useInteractionStore.getState().setShiftPressed(false);
   };
 
-  window.addEventListener('keydown', handleKeyDown);
-  window.addEventListener('keyup', handleKeyUp);
-  window.addEventListener('blur', handleBlur);
+  window.addEventListener('keydown', handleKeyDown, { passive: true });
+  window.addEventListener('keyup', handleKeyUp, { passive: true });
+  window.addEventListener('blur', handleBlur, { passive: true });
 
   return () => {
     window.removeEventListener('keydown', handleKeyDown);

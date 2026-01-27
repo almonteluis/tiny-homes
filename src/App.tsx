@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useState, lazy, Suspense } from "react";
 import { useGameStateStore } from "./stores/gameStateStore";
 import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
-import { Scene } from "./components/canvas/Scene";
+import { SceneLoader } from "./components/canvas/SceneLoader";
+
+const Scene = lazy(() => import("./components/canvas/Scene").then(m => ({ default: m.Scene })));
 import { Menu } from "./components/ui/Menu";
 import { Toolbar } from "./components/ui/Toolbar";
 import { ControlsHint } from "./components/ui/ControlsHint";
@@ -29,8 +31,10 @@ function App() {
 
   return (
     <div className="w-full h-full relative bg-background">
-      {/* 3D Canvas */}
-      <Scene />
+      {/* 3D Canvas - Lazy loaded for code splitting */}
+      <Suspense fallback={<SceneLoader />}>
+        <Scene />
+      </Suspense>
 
       {/* UI Overlays */}
       <Header />

@@ -13,6 +13,15 @@
 - [x] **Task 4:** Debouncing for resize/scroll handlers
 
 ### Task 5: LOD for 3D Furniture ✅
+
+### Mobile Responsiveness & Auto-Save ✅
+- [x] **Mobile Toolbar:** Touch-friendly bottom toolbar for mobile devices
+- [x] **Responsive UI:** Header, BudgetCard, and BottomBar adapted for mobile breakpoints
+- [x] **Auto-Save System:** LocalStorage persistence with auto-save on changes
+- [x] **Save/Load Panel:** UI for manually saving and loading designs
+- [x] **Error Handling:** ErrorBoundary and error fallback components
+- [x] **Utility Hooks:** useAutoSave, useErrorHandler, useMediaQuery, useTouchGestures
+- [x] **Persistence:** Utilities for saving/loading design state
 - [x] **High Detail:** Full OBJ models with materials
 - [x] **Medium Detail:** Simplified geometries for mid-range
 - [x] **Low Detail:** Basic primitives for distant/blur states
@@ -25,7 +34,7 @@
 
 ### Phase 3: Material Selection Panel (Partial)
 
-**Foundation Complete:**
+**Foundation Complete (from performance optimization):**
 - [x] `src/constants/materialQuality.ts` — Material tier system
   - Three quality levels: standard (1.0x), premium (1.5x), luxury (2.5x)
   - Visual swatches for flooring (oak, maple, walnut, cherry, mahogany, bamboo)
@@ -35,6 +44,13 @@
 - [x] `src/stores/materialStore.ts` — Quality state management
   - Flooring/wall quality selection
   - Set functions for individual and bulk updates
+
+**Performance Impact (LOD - Task 5):**
+- ✅ Three-tier LOD system implemented in Furniture3D.tsx
+- ✅ Distance-based LOD switching with camera distance checks
+- ✅ Blur-aware LOD fallback (checks if camera is focused on another object)
+- Reduces 3D rendering load for distant objects
+- Improves frame rate in scenes with many furniture items
 
 **Remaining Work:**
 - [ ] Create `src/components/ui/MaterialPanel.tsx` — UI component
@@ -135,14 +151,15 @@
 
 ## 📝 Notes
 
-- **Current Branch:** `feat/performance-optimization`
-- **Latest Commit:** `8e319b2` — LOD and material quality foundation
+- **Current Branch:** `main` (all work merged)
+- **Latest Commit:** `b7e059b` — Mobile-responsive UI and auto-save
 - **Build Status:** ✅ Passes TypeScript compilation
+- **dist/ folder:** Now ignored by git (cleaner repository)
 
 **Priority Order:**
-1. Phase 3: Material Selection Panel (finish)
+1. Phase 3: Material Selection Panel (finish UI and integration)
 2. Phase 4: Achievements & Rewards
-3. Phase 5: Save/Load Budget Presets
+3. Phase 5: Additional Save/Load Presets (beyond auto-save)
 4. Bug fixes & cleanup
 5. Backlog items
 
@@ -151,6 +168,6 @@
 **To resume work:**
 ```bash
 cd /home/ubuntu/clawd/tiny-homes-new
-git checkout feat/performance-optimization
+git checkout main
 npm run dev
 ```

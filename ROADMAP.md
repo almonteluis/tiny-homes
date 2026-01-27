@@ -4,16 +4,49 @@ Future features and enhancements for the tiny homes budget builder.
 
 ---
 
-## Phase 3: Material Selection Panel
+## ✅ Completed
+
+### Phase 1: Performance Optimization
+- [x] React.memo optimization for BudgetCard
+- [x] Code splitting for 3D libraries (lazy-loaded Scene)
+- [x] Global loading states and skeleton loaders
+- [x] Debouncing for resize/scroll handlers
+- [x] LOD (Level of Detail) for 3D furniture
+
+### Phase 2: Mobile Responsiveness
+- [x] Mobile Toolbar component (touch-friendly)
+- [x] Responsive UI (Header, BudgetCard, BottomBar)
+- [x] Auto-save system with localStorage
+- [x] Save/Load panel for design management
+- [x] Error handling (ErrorBoundary, ErrorFallback)
+- [x] Utility hooks (useAutoSave, useErrorHandler, useMediaQuery, useTouchGestures)
+
+---
+
+## 🚧 In Progress
+
+### Phase 3: Material Selection Panel
 
 Add a material picker that lets users choose between quality tiers, affecting both cost and visual appearance.
 
-### New Files
+**Foundation Complete:**
+- [x] `src/constants/materialQuality.ts` — Material tier system
+- [x] `src/stores/materialStore.ts` — Quality state management
+- [x] Material quality multipliers (standard 1.0x, premium 1.5x, luxury 2.5x)
+
+**Remaining Work:**
+- [ ] Create `src/components/ui/MaterialPanel.tsx` — UI component
+- [ ] Update `src/hooks/useBudgetCalculation.ts` with material multipliers
+- [ ] Update `src/components/ui/BudgetCard.tsx` to display quality badges
+- [ ] Integrate MaterialPanel into UI toolbar
+- [ ] Update 3D scene to apply material colors to floor/wall meshes
+
+### New Files (to be created)
 ```
 src/components/ui/MaterialPanel.tsx   # Pop-out material picker (follow ColorPanel pattern)
 ```
 
-### Store Updates (`budgetStore.ts`)
+### Store Updates (`materialStore.ts` - already created)
 ```typescript
 selectedFlooringType: 'standard' | 'premium' | 'luxury'
 selectedWallType: 'basic' | 'insulated' | 'premium'

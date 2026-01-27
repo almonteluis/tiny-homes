@@ -121,22 +121,22 @@ export function Toolbar() {
   }[] = [
     {
       tool: "select",
-      icon: <MousePointer2 size={18} className="sm:size-20 stroke-[1.5]" />,
+      icon: <MousePointer2 size={14} className="sm:size-16 stroke-[1.5]" />,
       label: "Select",
     },
     {
       tool: "wall",
-      icon: <Square size={18} className="sm:size-20 stroke-[1.5]" />,
+      icon: <Square size={14} className="sm:size-20 stroke-[1.5]" />,
       label: "Wall",
     },
     {
       tool: "erase",
-      icon: <Eraser size={18} className="sm:size-20 stroke-[1.5]" />,
+      icon: <Eraser size={14} className="sm:size-20 stroke-[1.5]" />,
       label: "Erase",
     },
     {
       tool: "fill",
-      icon: <PaintBucket size={18} className="sm:size-20 stroke-[1.5]" />,
+      icon: <PaintBucket size={14} className="sm:size-20 stroke-[1.5]" />,
       label: "Fill",
       indicator: (
         <div
@@ -147,17 +147,17 @@ export function Toolbar() {
     },
     {
       tool: "door",
-      icon: <DoorOpen size={18} className="sm:size-20 stroke-[1.5]" />,
+      icon: <DoorOpen size={14} className="sm:size-20 stroke-[1.5]" />,
       label: "Door",
     },
     {
       tool: "window",
-      icon: <LayoutGrid size={18} className="sm:size-20 stroke-[1.5]" />,
+      icon: <LayoutGrid size={14} className="sm:size-20 stroke-[1.5]" />,
       label: "Wind",
     },
     {
       tool: "furniture",
-      icon: <Armchair size={18} className="sm:size-20 stroke-[1.5]" />,
+      icon: <Armchair size={14} className="sm:size-20 stroke-[1.5]" />,
       label: "Item",
       indicator: showFurniturePanel ? (
         <div className="absolute right-1.5 top-1.5 w-1.5 h-1.5 bg-[#C67B4E] rounded-full animate-pulse" />
@@ -165,7 +165,7 @@ export function Toolbar() {
     },
     {
       tool: "label",
-      icon: <Type size={18} className="sm:size-20 stroke-[1.5]" />,
+      icon: <Type size={14} className="sm:size-20 stroke-[1.5]" />,
       label: "Text",
     },
   ];
@@ -218,7 +218,7 @@ export function Toolbar() {
               `}
               aria-label="Undo"
             >
-              <Undo2 size={16} className="sm:size-18" strokeWidth={2} />
+              <Undo2 size={16} className="sm:size-16" strokeWidth={2} />
               <span className="text-[9px] font-medium hidden sm:inline">Undo</span>
             </button>
 
@@ -235,7 +235,7 @@ export function Toolbar() {
               `}
               aria-label="Redo"
             >
-              <Redo2 size={16} className="sm:size-18" strokeWidth={2} />
+              <Redo2 size={16} className="sm:size-16" strokeWidth={2} />
               <span className="text-[9px] font-medium hidden sm:inline">Redo</span>
             </button>
 
@@ -245,7 +245,7 @@ export function Toolbar() {
               className="w-full h-9 sm:h-10 flex items-center justify-center gap-2 px-3 text-primary/70 hover:bg-[#2D5A3D]/10 hover:text-primary transition-all duration-200 rounded-sm border border-transparent hover:border-[#2D5A3D]/20"
               aria-label="Save design"
             >
-              <Save size={16} className="sm:size-18" strokeWidth={2} />
+              <Save size={16} className="sm:size-16" strokeWidth={2} />
               <span className="text-[9px] font-medium hidden sm:inline">Save</span>
             </button>
 
@@ -254,7 +254,7 @@ export function Toolbar() {
               className="w-full h-9 sm:h-10 flex items-center justify-center gap-2 px-3 text-primary/70 hover:bg-[#2D5A3D]/10 hover:text-primary transition-all duration-200 rounded-sm border border-transparent hover:border-[#2D5A3D]/20"
               aria-label="Pause"
             >
-              <Pause size={16} className="sm:size-18" strokeWidth={2} />
+              <Pause size={16} className="sm:size-16" strokeWidth={2} />
               <span className="text-[9px] font-medium hidden sm:inline">Pause</span>
             </button>
           </div>

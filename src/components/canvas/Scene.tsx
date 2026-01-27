@@ -21,14 +21,14 @@ const triggerHaptic = (type: 'light' | 'medium' | 'heavy' = 'light') => {
 // Scale marker for technical feel
 function ScaleMarker() {
   return (
-    <div className="absolute bottom-4 left-4 opacity-30 pointer-events-none">
-      <svg viewBox="0 0 60 12" className="w-16 h-3">
-        <line x1="0" y1="6" x2="60" y2="6" stroke="currentColor" strokeWidth="0.5" />
-        <line x1="0" y1="2" x2="0" y2="10" stroke="currentColor" strokeWidth="0.5" />
-        <line x1="60" y1="2" x2="60" y2="10" stroke="currentColor" strokeWidth="0.5" />
-        <line x1="20" y1="4" x2="20" y2="8" stroke="currentColor" strokeWidth="0.5" />
-        <line x1="40" y1="4" x2="40" y2="8" stroke="currentColor" strokeWidth="0.5" />
-        <text x="30" y="16" textAnchor="middle" className="text-[5px] font-mono fill-current">1:50</text>
+    <div className="absolute bottom-4 left-4 opacity-40 pointer-events-none text-[#1E3A5F]">
+      <svg viewBox="0 0 60 16" className="w-20 h-4">
+        <line x1="0" y1="8" x2="60" y2="8" stroke="currentColor" strokeWidth="1" />
+        <line x1="0" y1="3" x2="0" y2="13" stroke="currentColor" strokeWidth="1" />
+        <line x1="60" y1="3" x2="60" y2="13" stroke="currentColor" strokeWidth="1" />
+        <line x1="20" y1="5" x2="20" y2="11" stroke="currentColor" strokeWidth="0.5" />
+        <line x1="40" y1="5" x2="40" y2="11" stroke="currentColor" strokeWidth="0.5" />
+        <text x="30" y="22" textAnchor="middle" className="text-[6px] font-mono fill-current">1:50</text>
       </svg>
     </div>
   );
@@ -139,48 +139,56 @@ function SceneContent() {
 
 export function Scene() {
   return (
-    <div className="relative w-full h-full bg-[#F5F3EE] overflow-hidden">
-      {/* Blueprint paper background */}
-      <div className="absolute inset-0" style={{
-        backgroundColor: '#F5F3EE',
-        backgroundImage: `
-          linear-gradient(#0B57A4 1px, transparent 1px),
-          linear-gradient(90deg, #0B57A4 1px, transparent 1px)
-        `,
-        backgroundSize: '20px 20px',
-        opacity: 0.03
-      }} />
-
+    <div className="relative w-full h-full overflow-hidden" style={{
+      // Blueprint blue background
+      backgroundColor: '#1E3A5F',
+      backgroundImage: `
+        /* Major grid lines - blueprint style */
+        linear-gradient(rgba(255,255,255,0.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.08) 1px, transparent 1px),
+        /* Minor grid lines */
+        linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px)
+      `,
+      backgroundSize: '20px 20px, 20px 20px, 4px 4px, 4px 4px'
+    }}>
       {/* Paper texture overlay */}
-      <div className="absolute inset-0 opacity-[0.4] mix-blend-multiply pointer-events-none" style={{
-        backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23noise)'/%3E%3C/svg%3E")`,
+      <div className="absolute inset-0 opacity-[0.15] pointer-events-none" style={{
+        backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23noise)' opacity='0.5'/%3E%3C/svg%3E")`,
       }} />
 
       {/* Corner markings - blueprint style */}
-      <div className="absolute top-3 left-3 flex gap-1 opacity-30 pointer-events-none">
-        <div className="w-8 h-px bg-primary" />
-        <div className="w-px h-8 bg-primary" />
+      <div className="absolute top-3 left-3 flex gap-0.5 opacity-30 pointer-events-none">
+        <div className="w-12 h-px bg-white/60" />
+        <div className="w-px h-12 bg-white/60" />
       </div>
-      <div className="absolute top-3 right-3 flex gap-1 opacity-30 pointer-events-none">
-        <div className="w-8 h-px bg-primary" />
-        <div className="w-px h-8 bg-primary" />
+      <div className="absolute top-3 right-3 flex gap-0.5 opacity-30 pointer-events-none">
+        <div className="w-12 h-px bg-white/60" />
+        <div className="w-px h-12 bg-white/60" />
       </div>
-      <div className="absolute bottom-3 left-3 flex gap-1 opacity-30 pointer-events-none">
-        <div className="w-8 h-px bg-primary" />
-        <div className="w-px h-8 bg-primary" />
+      <div className="absolute bottom-3 left-3 flex gap-0.5 opacity-30 pointer-events-none">
+        <div className="w-12 h-px bg-white/60" />
+        <div className="w-px h-12 bg-white/60" />
       </div>
-      <div className="absolute bottom-3 right-3 flex gap-1 opacity-30 pointer-events-none">
-        <div className="w-8 h-px bg-primary" />
-        <div className="w-px h-8 bg-primary" />
+      <div className="absolute bottom-3 right-3 flex gap-0.5 opacity-30 pointer-events-none">
+        <div className="w-12 h-px bg-white/60" />
+        <div className="w-px h-12 bg-white/60" />
       </div>
 
-      {/* Compass in top-right */}
-      <div className="absolute top-4 right-4 opacity-20 pointer-events-none hidden sm:block">
-        <Compass size={32} strokeWidth={0.5} />
+      {/* Compass rose */}
+      <div className="absolute top-4 right-4 opacity-15 pointer-events-none hidden sm:block">
+        <Compass size={40} strokeWidth={1} className="text-white/40" />
       </div>
 
       {/* Scale marker */}
       <ScaleMarker />
+
+      {/* Title block marking */}
+      <div className="absolute top-3 left-3 pointer-events-none opacity-20">
+        <div className="text-[7px] font-mono text-white/60 uppercase tracking-widest">
+          Fig 1.0 • Floor Plan
+        </div>
+      </div>
 
       {/* Canvas */}
       <Canvas

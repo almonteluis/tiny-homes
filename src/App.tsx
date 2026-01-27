@@ -17,8 +17,12 @@ import { TutorialOverlay } from "./components/ui/TutorialOverlay";
 import { OnboardingOverlay } from "./components/ui/OnboardingOverlay";
 import { BudgetCard } from "./components/ui/BudgetCard";
 import { SaveLoadPanel } from "./components/ui/SaveLoadPanel";
+import { MaterialPanel } from "./components/ui/MaterialPanel";
+import { AchievementPanel } from "./components/ui/AchievementPanel";
+import { AchievementToast } from "./components/ui/AchievementToast";
 import { MobileToolbar } from "./components/ui/MobileToolbar";
 import { Agentation } from "agentation";
+import { useAchievementStore } from "./stores/achievementStore";
 
 function App() {
   const { gameState } = useGameStateStore();

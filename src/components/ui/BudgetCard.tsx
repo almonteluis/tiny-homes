@@ -192,8 +192,11 @@ export function BudgetCard() {
           px-3 py-2 sm:px-4 sm:py-3 lg:px-5 lg:py-4
           shadow-xl ring-1 ring-primary/5
           transition-all duration-300
-          w-[48px] sm:w-52 lg:w-64 overflow-hidden
-          ${isCollapsed ? '' : 'sm:w-auto'}
+          overflow-hidden
+          ${isCollapsed
+            ? 'w-[48px]'
+            : 'w-[calc(100vw-2rem)] sm:w-52 lg:w-64'
+          }
           ${isOverBudget ? 'animate-pulse-subtle' : ''}
         `}
       >

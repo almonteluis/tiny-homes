@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { Leaf, Home, Sofa, ChevronDown, type LucideIcon } from 'lucide-react';
 import { useBudgetCalculation } from '../../hooks/useBudgetCalculation';
 import { useDesignStore } from '../../stores/designStore';
@@ -14,7 +14,7 @@ const LEVEL_NAMES: Record<number, string> = {
 };
 
 // Animated number component with smooth transitions
-function AnimatedNumber({ value, prefix = '$' }: { value: number; prefix?: string }) {
+const AnimatedNumber = memo(function AnimatedNumber({ value, prefix = '$' }: { value: number; prefix?: string }) {
   const [displayValue, setDisplayValue] = useState(value);
   const previousValue = useRef(value);
   const animationRef = useRef<number>();
@@ -63,7 +63,7 @@ function AnimatedNumber({ value, prefix = '$' }: { value: number; prefix?: strin
       {prefix}{displayValue.toLocaleString()}
     </span>
   );
-}
+});
 
 // Custom wall grid icon
 function WallGridIcon({ size = 14, color }: { size?: number; color: string }) {

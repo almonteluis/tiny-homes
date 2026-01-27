@@ -102,18 +102,45 @@ function PrimitiveModel({ item, definition }: { item: FurnitureItem; definition:
   );
 }
 
-// Loading fallback
+// Loading fallback with enhanced visual feedback
 function LoadingFallback({ item, definition }: { item: FurnitureItem; definition: ReturnType<typeof getFurnitureDefinition> }) {
   if (!definition) return null;
 
   const width = item.rotation % 180 === 0 ? definition.width : definition.height;
   const depth = item.rotation % 180 === 0 ? definition.height : definition.width;
+  const height = definition.modelHeight;
 
+  // Create a more visible loading indicator with wireframe effect
   return (
-    <mesh position={[0, 0.5, 0]}>
-      <boxGeometry args={[width * 0.8, 1, depth * 0.8]} />
-      <meshStandardMaterial color={definition.color} transparent opacity={0.5} />
-    </mesh>
+    <group>
+      {/* Semi-transparent base */}
+      <mesh position={[0, height / 2, 0]}>
+        <boxGeometry args={[width * 0.8, height, depth * 0.8]} />
+        <meshStandardMaterial
+          color={definition.color}
+          transparent
+          opacity={0.3}
+        />
+      </mesh>
+
+      {/* Wireframe outline for visibility */}
+      <lineSegments position={[0, height / 2, 0]}>
+        <edgesGeometry args={[new THREE.BoxGeometry(width * 0.85, height + 0.05, depth * 0.85)]} />
+        <lineBasicMaterial color={definition.color} transparent opacity={0.6} />
+      </lineSegments>
+
+      {/* Loading indicator ring on top */}
+      <mesh position={[0, height + 0.2, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[0.15, 0.2, 32]} />
+        <meshBasicMaterial color={definition.color} transparent opacity={0.8} />
+      </mesh>
+
+      {/* Inner loading dot */}
+      <mesh position={[0, height + 0.25, 0]}>
+        <sphereGeometry args={[0.05, 16, 16]} />
+        <meshBasicMaterial color={definition.color} />
+      </mesh>
+    </group>
   );
 }
 

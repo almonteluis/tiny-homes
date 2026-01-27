@@ -48,6 +48,7 @@ export default {
         "fade-in": "fadeIn 0.3s ease-out",
         confetti: "confetti 1.5s ease-out forwards",
         "pulse-soft": "pulseSoft 2s ease-in-out infinite",
+        shimmer: "shimmer 2s linear infinite",
       },
       keyframes: {
         fadeIn: {
@@ -64,6 +65,10 @@ export default {
         pulseSoft: {
           "0%, 100%": { opacity: "1" },
           "50%": { opacity: "0.6" },
+        },
+        shimmer: {
+          "0%": { transform: "translateX(-100%)" },
+          "100%": { transform: "translateX(100%)" },
         },
       },
     },

@@ -26,14 +26,14 @@ When a user selects **School Bus** as their house type, render a translucent 3D 
 
 The bus shell wraps the existing School Bus grid:
 
-| Property         | Value                |
-|------------------|----------------------|
-| Grid             | 35 x 8 cells (1 cell = 1 ft) |
-| Shell length     | 35 ft (X axis)       |
-| Shell width      | 8 ft (Z axis)        |
-| Wall height      | ~6 ft (Y axis)       |
-| Floor            | Y = 0 (shared with grid plane) |
-| Roof             | None (cutaway)       |
+| Property     | Value                          |
+| ------------ | ------------------------------ |
+| Grid         | 35 x 8 cells (1 cell = 1 ft)   |
+| Shell length | 35 ft (X axis)                 |
+| Shell width  | 8 ft (Z axis)                  |
+| Wall height  | ~6 ft (Y axis)                 |
+| Floor        | Y = 0 (shared with grid plane) |
+| Roof         | None (cutaway)                 |
 
 ### Coordinate Mapping
 
@@ -47,29 +47,29 @@ The shell is centered on the grid: origin at `(0, 0, 0)`, extends to `(35, 6, 8)
 
 ### Geometry (Medium Detail)
 
-| Element               | Geometry Description                                                   |
-|-----------------------|------------------------------------------------------------------------|
-| **Side walls (x2)**   | Flat planes or thin boxes along Z=0 and Z=8, full length (35ft), 6ft tall. Slight outward bow (bus profile) via curve or just flat. |
-| **Rear wall**         | Flat plane at X=35, full width (8ft), 6ft tall. Flat top, slight rounded corners. |
-| **Front wall / nose** | Rounded/tapered shape at X=0. Represents the bus front end. Includes windshield cutout outline (unfilled). |
-| **Wheel arches (x4)** | Semicircle or rounded box cutouts in the side walls at the blocked-cell positions: front wheels at X=6-9, rear wheels at X=28-31. Arch radius ~1.5ft. |
+| Element               | Geometry Description                                                                                                                                                                 |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Side walls (x2)**   | Flat planes or thin boxes along Z=0 and Z=8, full length (35ft), 6ft tall. Slight outward bow (bus profile) via curve or just flat.                                                  |
+| **Rear wall**         | Flat plane at X=35, full width (8ft), 6ft tall. Flat top, slight rounded corners.                                                                                                    |
+| **Front wall / nose** | Rounded/tapered shape at X=0. Represents the bus front end. Includes windshield cutout outline (unfilled).                                                                           |
+| **Wheel arches (x4)** | Semicircle or rounded box cutouts in the side walls at the blocked-cell positions: front wheels at X=6-9, rear wheels at X=28-31. Arch radius ~1.5ft.                                |
 | **Window outlines**   | Rectangular cutout outlines along both side walls, evenly spaced (~every 3ft from X=4 to X=34). Not actual holes in geometry — just painted/outlined rectangles on the wall surface. |
-| **Door opening**      | A gap or outlined rectangle on the right side wall (Z=8) near the front (X=2-4), representing the bus entry door. |
-| **Driver bulkhead**   | A partial interior wall at X=4, height 6ft, width 8ft, marking where the driver area ends and livable space begins. Matches the blocked area boundary. |
-| **Floor edge trim**   | Optional thin border strip around the perimeter at Y=0 to visually anchor the shell to the grid. |
+| **Door opening**      | A gap or outlined rectangle on the right side wall (Z=8) near the front (X=2-4), representing the bus entry door.                                                                    |
+| **Driver bulkhead**   | A partial interior wall at X=4, height 6ft, width 8ft, marking where the driver area ends and livable space begins. Matches the blocked area boundary.                               |
+| **Floor edge trim**   | Optional thin border strip around the perimeter at Y=0 to visually anchor the shell to the grid.                                                                                     |
 
 ### Material
 
-| Property       | Value                                         |
-|----------------|-----------------------------------------------|
-| Type           | `MeshPhysicalMaterial` (Three.js built-in)     |
-| Color          | School bus yellow `#F5A623` (muted/desaturated to fit design system) or warm sand `#D4A96A` |
-| Opacity        | 0.15 - 0.25                                   |
-| Transparent    | `true`                                        |
-| Side           | `THREE.DoubleSide`                            |
-| Metalness      | 0                                             |
-| Roughness      | 0.4                                           |
-| Depth write    | `false` (prevents z-fighting with grid cells) |
+| Property    | Value                                                                                       |
+| ----------- | ------------------------------------------------------------------------------------------- |
+| Type        | `MeshPhysicalMaterial` (Three.js built-in)                                                  |
+| Color       | School bus yellow `#F5A623` (muted/desaturated to fit design system) or warm sand `#D4A96A` |
+| Opacity     | 0.15 - 0.25                                                                                 |
+| Transparent | `true`                                                                                      |
+| Side        | `THREE.DoubleSide`                                                                          |
+| Metalness   | 0                                                                                           |
+| Roughness   | 0.4                                                                                         |
+| Depth write | `false` (prevents z-fighting with grid cells)                                               |
 
 > **Note:** Considered `MeshTransmissionMaterial` from drei for realistic glass-like translucency, but `MeshPhysicalMaterial` with simple opacity is cheaper to render and fits the low-fi aesthetic better. Can upgrade later if needed.
 
@@ -145,6 +145,7 @@ In `Scene.tsx`, the bus shell renders **before** the grid and furniture so trans
 ### State
 
 No new state required. The shell is purely derived from:
+
 - `designStore.houseType` (to conditionally render)
 - `houseTypes.ts` constants (grid dimensions, blocked areas for wheel positions)
 
@@ -153,6 +154,7 @@ No new state required. The shell is purely derived from:
 ## Implementation Plan
 
 ### Phase 1: Basic Shell (MVP)
+
 1. Create `BusShell.tsx` with side walls, rear wall, front wall, and driver bulkhead as flat planes
 2. Apply translucent material
 3. Conditionally render in `Scene.tsx`
@@ -160,12 +162,14 @@ No new state required. The shell is purely derived from:
 5. Verify grid interaction is unaffected
 
 ### Phase 2: Medium Detail
+
 6. Add wheel arch geometry (semicircle cutouts or overlays)
 7. Add window outline rectangles along side walls
 8. Add door opening outline on right wall
 9. Shape the front end (tapered/rounded nose)
 
 ### Phase 3: Polish
+
 10. Fine-tune opacity, color to match design system
 11. Add subtle edge lines (wireframe overlay or `<Edges />` from drei) for drafting aesthetic
 12. Performance test on mobile
@@ -189,14 +193,14 @@ Build the shell entirely from Three.js primitives (`PlaneGeometry`, `BoxGeometry
 
 If upgrading to higher fidelity later, these free models can be used:
 
-| Source | Model | Format | License | Link |
-|--------|-------|--------|---------|------|
-| Poly Pizza | "School Bus" by Kyle Li | GLTF/OBJ | CC-BY | [poly.pizza/m/2_1dZHNPJqJ](https://poly.pizza/m/2_1dZHNPJqJ) |
-| Sketchfab | "School Bus Conversion" by Steun | GLTF/GLB | CC-BY | [sketchfab.com/...21b7e85f](https://sketchfab.com/3d-models/school-bus-conversion-21b7e85f54024a6888bb168f21bbb2e1) |
-| Sketchfab | "FREE SCHOOL BUS" by bijuekuttappu | GLTF/GLB | CC-BY | [sketchfab.com/...05f6e786](https://sketchfab.com/3d-models/free-school-bus-05f6e7861e8e4e7d86ad0ca67d9673c0) |
-| Sketchfab | "School Bus" by Jay0123 | GLTF/GLB | Check page | [sketchfab.com/...9fd02ae2](https://sketchfab.com/3d-models/school-bus-9fd02ae207d340d08f00d28cf233982c) |
-| Free3D | Various bus models | OBJ | Varies | [free3d.com/3d-models/bus](https://free3d.com/3d-models/bus) |
-| TurboSquid | Free school bus collection | FBX/OBJ | RF varies | [turbosquid.com/.../free/school-bus](https://www.turbosquid.com/Search/3D-Models/free/school-bus) |
+| Source     | Model                              | Format   | License    | Link                                                                                                                |
+| ---------- | ---------------------------------- | -------- | ---------- | ------------------------------------------------------------------------------------------------------------------- |
+| Poly Pizza | "School Bus" by Kyle Li            | GLTF/OBJ | CC-BY      | [poly.pizza/m/2_1dZHNPJqJ](https://poly.pizza/m/2_1dZHNPJqJ)                                                        |
+| Sketchfab  | "School Bus Conversion" by Steun   | GLTF/GLB | CC-BY      | [sketchfab.com/...21b7e85f](https://sketchfab.com/3d-models/school-bus-conversion-21b7e85f54024a6888bb168f21bbb2e1) |
+| Sketchfab  | "FREE SCHOOL BUS" by bijuekuttappu | GLTF/GLB | CC-BY      | [sketchfab.com/...05f6e786](https://sketchfab.com/3d-models/free-school-bus-05f6e7861e8e4e7d86ad0ca67d9673c0)       |
+| Sketchfab  | "School Bus" by Jay0123            | GLTF/GLB | Check page | [sketchfab.com/...9fd02ae2](https://sketchfab.com/3d-models/school-bus-9fd02ae207d340d08f00d28cf233982c)            |
+| Free3D     | Various bus models                 | OBJ      | Varies     | [free3d.com/3d-models/bus](https://free3d.com/3d-models/bus)                                                        |
+| TurboSquid | Free school bus collection         | FBX/OBJ  | RF varies  | [turbosquid.com/.../free/school-bus](https://www.turbosquid.com/Search/3D-Models/free/school-bus)                   |
 
 **For conversion/skoolie reference:**
 | Source | Model | License | Link |
@@ -207,12 +211,23 @@ If upgrading to higher fidelity later, these free models can be used:
 
 ### Translucency Implementation References
 
-| Resource | Link |
-|----------|------|
-| Three.js `MeshPhysicalMaterial` docs | [threejs.org/docs/.../MeshPhysicalMaterial](https://threejs.org/docs/api/en/materials/MeshPhysicalMaterial.html) |
-| Drei `MeshTransmissionMaterial` | [drei.docs.pmnd.rs/.../mesh-transmission-material](https://drei.docs.pmnd.rs/shaders/mesh-transmission-material) |
+| Resource                               | Link                                                                                                                                  |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Three.js `MeshPhysicalMaterial` docs   | [threejs.org/docs/.../MeshPhysicalMaterial](https://threejs.org/docs/api/en/materials/MeshPhysicalMaterial.html)                      |
+| Drei `MeshTransmissionMaterial`        | [drei.docs.pmnd.rs/.../mesh-transmission-material](https://drei.docs.pmnd.rs/shaders/mesh-transmission-material)                      |
 | Codrops: Transparent Glass in Three.js | [tympanus.net/codrops/...](https://tympanus.net/codrops/2021/10/27/creating-the-effect-of-transparent-glass-and-plastic-in-three-js/) |
-| R3F Loading Models | [r3f.docs.pmnd.rs/tutorials/loading-models](https://r3f.docs.pmnd.rs/tutorials/loading-models) |
+| R3F Loading Models                     | [r3f.docs.pmnd.rs/tutorials/loading-models](https://r3f.docs.pmnd.rs/tutorials/loading-models)                                        |
+
+### Created Assets (Ready for Wiring)
+
+The following assets have been procedurally generated and are ready to be integrated:
+
+| Asset           | Path                                         | Description                                              |
+| --------------- | -------------------------------------------- | -------------------------------------------------------- |
+| **Bus Shell**   | `public/assets/furniture/OBJ/BusShell.obj`   | Main shell geometry (walls, cutouts, nose).              |
+| **Bus Windows** | `public/assets/furniture/OBJ/BusWindows.obj` | Window outline geometry (for separate material/opacity). |
+
+**Status:** Assets are created. ready to be wired into `BusShell.tsx`.
 
 ---
 

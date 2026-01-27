@@ -175,17 +175,17 @@ export function BudgetCard() {
   };
 
   return (
-    <div className="absolute top-24 left-6 z-10 select-none pointer-events-none animate-fade-in">
+    <div className="absolute top-20 left-4 lg:top-24 lg:left-6 z-10 select-none pointer-events-none animate-fade-in">
       <div
         className={`
           pointer-events-auto
           bg-surface/95 backdrop-blur-md
           border-2 ${getBudgetStatusColor()}
-          rounded-[1.5rem]
-          px-5 py-4
+          rounded-[1.2rem] lg:rounded-[1.5rem]
+          px-4 py-3 lg:px-5 lg:py-4
           shadow-xl ring-1 ring-primary/5
           transition-all duration-300
-          w-64
+          w-56 sm:w-64
           ${isOverBudget ? 'animate-pulse-subtle' : ''}
         `}
       >

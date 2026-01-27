@@ -32,9 +32,9 @@ export function BottomBar({ onOpenQuestionCreator, onOpenMathChallenge, onOpenSa
   };
 
   return (
-    <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-2 z-10 select-none">
-      {/* Math Challenge Button */}
-      <div className="relative group">
+    <div className="absolute bottom-4 left-1/2 -translate-x-1/2 lg:bottom-4 flex items-center gap-2 z-10 select-none">
+      {/* Math Challenge Button - Desktop only, hidden on mobile since MobileToolbar handles this */}
+      <div className="hidden lg:block relative group">
         <button
           onClick={onOpenMathChallenge}
           disabled={!canChallenge}
@@ -66,8 +66,8 @@ export function BottomBar({ onOpenQuestionCreator, onOpenMathChallenge, onOpenSa
         )}
       </div>
 
-      {/* Button Group */}
-      <div className="flex bg-surface/95 backdrop-blur-md border border-white/50 rounded-xl overflow-hidden divide-x divide-primary/10 shadow-lg">
+      {/* Button Group - Desktop only */}
+      <div className="hidden lg:flex bg-surface/95 backdrop-blur-md border border-white/50 rounded-xl overflow-hidden divide-x divide-primary/10 shadow-lg">
 
         {/* Create Question Button */}
         <button

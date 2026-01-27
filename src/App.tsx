@@ -17,6 +17,7 @@ import { TutorialOverlay } from "./components/ui/TutorialOverlay";
 import { OnboardingOverlay } from "./components/ui/OnboardingOverlay";
 import { BudgetCard } from "./components/ui/BudgetCard";
 import { SaveLoadPanel } from "./components/ui/SaveLoadPanel";
+import { MobileToolbar } from "./components/ui/MobileToolbar";
 import { Agentation } from "agentation";
 
 function App() {
@@ -64,7 +65,17 @@ function App() {
       {/* UI Overlays */}
       <Header />
       <BudgetCard />
-      <Toolbar />
+
+      {/* Desktop toolbar - hidden on mobile */}
+      <nav className="hidden lg:block" aria-label="Design tools">
+        <Toolbar />
+      </nav>
+
+      {/* Mobile toolbar - shown only on mobile */}
+      <div className="lg:hidden">
+        <MobileToolbar />
+      </div>
+
       <ControlsHint />
       <BottomBar
         onOpenQuestionCreator={() => setIsQuestionCreatorOpen(true)}

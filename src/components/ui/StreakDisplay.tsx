@@ -15,9 +15,10 @@ export const StreakDisplay = memo(function StreakDisplay({
 }: StreakDisplayProps) {
   const { currentStreak, freezeInventory: streakFreezes } = useStreakStore();
 
-  if (currentStreak === 0 && !compact) {
-    return null;
-  }
+  // Always show in compact mode, or show placeholder if not compact
+  // if (currentStreak === 0 && !compact) {
+  //   return null;
+  // }
 
   // Terracotta color for active streak, gray for none
   const streakColor = currentStreak > 0 ? "#C67B4E" : "#9CA3AF";
@@ -52,6 +53,7 @@ export const StreakDisplay = memo(function StreakDisplay({
         shadow-lg
         transition-all duration-300
         hover:shadow-xl
+        group
         ${className}
       `}
     >
@@ -107,6 +109,57 @@ export const StreakDisplay = memo(function StreakDisplay({
           </span>
         </div>
       )}
+
+      {/* Challenge Popover (Hidden by default, shown on group hover) */}
+      <div className="absolute top-full right-0 mt-2 w-64 bg-[#F8F6F1] border border-[#E8E4DA] rounded-xl shadow-xl p-4 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50 pointer-events-none group-hover:pointer-events-auto">
+        <div className="flex items-start justify-between mb-2">
+          <h4 className="font-display font-bold text-primary text-sm uppercase tracking-wide">
+            Daily Mission
+          </h4>
+          <span className="text-[10px] bg-accent/10 text-accent px-1.5 py-0.5 rounded font-bold uppercase">
+            Today
+          </span>
+        </div>
+        {useStreakStore.getState().dailyChallenge ? (
+          <>
+            <div className="mb-3">
+              <h5 className="font-bold text-sm text-primary leading-tight mb-1">
+                {useStreakStore.getState().dailyChallenge?.title}
+              </h5>
+              <p className="text-xs text-primary/60">
+                {useStreakStore.getState().dailyChallenge?.description}
+              </p>
+            </div>
+
+            {/* Progress Bar */}
+            <div className="mb-2">
+              <div className="flex justify-between text-[10px] font-mono text-primary/50 mb-1">
+                <span>Progress</span>
+                <span>
+                  {useStreakStore.getState().dailyChallenge?.progress || 0} /{" "}
+                  {useStreakStore.getState().dailyChallenge?.target}
+                </span>
+              </div>
+              <div className="h-1.5 bg-[#E8E4DA] rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-accent transition-all duration-500"
+                  style={{
+                    width: `${Math.min(((useStreakStore.getState().dailyChallenge?.progress || 0) / (useStreakStore.getState().dailyChallenge?.target || 1)) * 100, 100)}%`,
+                  }}
+                />
+              </div>
+            </div>
+
+            {useStreakStore.getState().dailyChallenge?.isCompleted && (
+              <div className="flex items-center gap-1.5 text-green-600 text-xs font-bold bg-green-50 p-1.5 rounded-lg justify-center">
+                <span>✓ Completed</span>
+              </div>
+            )}
+          </>
+        ) : (
+          <p className="text-xs text-primary/40 italic">No active mission</p>
+        )}
+      </div>
     </div>
   );
 });

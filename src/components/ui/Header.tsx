@@ -1,6 +1,7 @@
 import { Home, ChevronRight, FileText } from "lucide-react";
 import { useDesignStore } from "../../stores/designStore";
 import { getHouseConfig } from "../../constants/houseTypes";
+import { StreakDisplay } from "./StreakDisplay";
 
 export function Header() {
   const { houseType, cells, rooms } = useDesignStore();
@@ -12,11 +13,13 @@ export function Header() {
   const totalArea = rooms.reduce((sum, r) => sum + r.area, 0);
 
   // Current date in architectural format
-  const currentDate = new Date().toLocaleDateString('en-US', {
-    month: 'short',
-    day: '2-digit',
-    year: 'numeric'
-  }).replace(',', '');
+  const currentDate = new Date()
+    .toLocaleDateString("en-US", {
+      month: "short",
+      day: "2-digit",
+      year: "numeric",
+    })
+    .replace(",", "");
 
   return (
     <div className="absolute top-3 left-3 right-3 sm:top-4 sm:left-4 sm:right-4 lg:top-5 lg:left-5 lg:right-5 z-10 select-none pointer-events-none">
@@ -35,7 +38,9 @@ export function Header() {
               <span className="font-display font-bold tracking-tight text-sm sm:text-base text-primary">
                 {config.name}
               </span>
-              <span className="text-[8px] font-mono text-primary/30">REV A</span>
+              <span className="text-[8px] font-mono text-primary/30">
+                REV A
+              </span>
             </div>
             <div className="flex items-center gap-2 text-[8px] sm:text-[9px] text-primary/40 font-mono">
               <span>{currentDate}</span>
@@ -47,11 +52,18 @@ export function Header() {
 
         {/* Right section - Stats */}
         <div className="hidden sm:flex items-center divide-x divide-[#E8E4DA]/40">
+          {/* Streak Display */}
+          <div className="px-2">
+            <StreakDisplay compact />
+          </div>
+
           {/* Size */}
           <div className="flex items-center gap-2 px-4">
             <FileText size={12} className="text-primary/30" strokeWidth={2} />
             <div className="flex items-baseline gap-1">
-              <span className="text-[9px] font-bold text-primary/40 uppercase tracking-wider">Size</span>
+              <span className="text-[9px] font-bold text-primary/40 uppercase tracking-wider">
+                Size
+              </span>
               <span className="text-sm font-bold text-primary font-mono">
                 <span className="text-[#C67B4E]">{config.gridWidth}</span>
                 <span className="text-primary/30 mx-0.5">×</span>
@@ -65,8 +77,12 @@ export function Header() {
           <div className="flex items-center gap-2 px-4">
             <div className="w-2 h-2 bg-[#2D5A3D]/20 rounded-sm" />
             <div className="flex items-baseline gap-1">
-              <span className="text-[9px] font-bold text-primary/40 uppercase tracking-wider">Walls</span>
-              <span className="text-sm font-bold text-primary font-mono">{wallCount}</span>
+              <span className="text-[9px] font-bold text-primary/40 uppercase tracking-wider">
+                Walls
+              </span>
+              <span className="text-sm font-bold text-primary font-mono">
+                {wallCount}
+              </span>
             </div>
           </div>
 
@@ -74,7 +90,9 @@ export function Header() {
           <div className="flex items-center gap-2 px-4">
             <div className="w-2 h-2 bg-[#C67B4E]/40 rounded-sm" />
             <div className="flex items-baseline gap-1">
-              <span className="text-[9px] font-bold text-primary/40 uppercase tracking-wider">Area</span>
+              <span className="text-[9px] font-bold text-primary/40 uppercase tracking-wider">
+                Area
+              </span>
               <span className="text-sm font-bold text-primary font-mono">
                 <span className="text-[#C67B4E]">{totalArea}</span>
                 <span className="text-primary/30 ml-0.5">ft²</span>
@@ -85,9 +103,12 @@ export function Header() {
 
         {/* Mobile stats - condensed */}
         <div className="flex sm:hidden items-center gap-2 px-3 py-2">
+          <StreakDisplay compact className="mr-2" />
           <div className="flex items-center gap-1.5 bg-[#2D5A3D]/5 rounded px-2 py-1">
             <span className="text-[8px] text-primary/40">Area</span>
-            <span className="text-sm font-bold text-primary font-mono">{totalArea}</span>
+            <span className="text-sm font-bold text-primary font-mono">
+              {totalArea}
+            </span>
             <span className="text-[8px] text-primary/30">ft²</span>
           </div>
           <ChevronRight size={12} className="text-primary/20" />

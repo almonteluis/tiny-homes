@@ -7,7 +7,7 @@ export interface StreakState {
   freezeInventory: number;     // Number of 'Freeze' items owned
 }
 
-export type ChallengeType = 'BRICK_PLACEMENT' | 'MATH_QUIZ' | 'BUDGET_SAVING' | 'LOGIN';
+export type ChallengeType = 'BRICK_PLACEMENT' | 'MATH_QUIZ' | 'BUDGET_SAVING' | 'LOGIN' | 'SAVE_PLAN';
 
 export interface DailyChallenge {
   id: string;
@@ -16,6 +16,7 @@ export interface DailyChallenge {
   description: string;
   type: ChallengeType;
   target: number;              // The numeric goal (e.g., 50 bricks)
+  progress: number;            // Current progress towards target (default 0)
   reward: {
     currency: number;          // "Studs" or "Coins"
     xp: number;
@@ -42,6 +43,7 @@ export const DAILY_SYSTEM_CONFIG = {
       description: "Correctly calculate the perimeter of 3 different rooms.",
       type: 'MATH_QUIZ',
       target: 3,
+      progress: 0,
       reward: { currency: 50, xp: 25 },
       isCompleted: false
     },
@@ -51,6 +53,7 @@ export const DAILY_SYSTEM_CONFIG = {
       description: "Place at least 100 lego bricks in any design.",
       type: 'BRICK_PLACEMENT',
       target: 100,
+      progress: 0,
       reward: { currency: 40, xp: 20 },
       isCompleted: false
     },
@@ -60,6 +63,7 @@ export const DAILY_SYSTEM_CONFIG = {
       description: "Complete a room design while using less than $200 of the budget.",
       type: 'BUDGET_SAVING',
       target: 200, // logic: spent < target
+      progress: 0,
       reward: { currency: 100, xp: 50, itemReward: "Silver Stud" },
       isCompleted: false
     },
@@ -67,8 +71,9 @@ export const DAILY_SYSTEM_CONFIG = {
       id: "ch_weekend_warrior",
       title: "Weekend Renovation",
       description: "Edit and save 2 existing floor plans.",
-      type: 'LOGIN', // Simplified type for activity
+      type: 'SAVE_PLAN',
       target: 2,
+      progress: 0,
       reward: { currency: 150, xp: 75 },
       isCompleted: false
     }

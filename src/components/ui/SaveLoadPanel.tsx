@@ -15,6 +15,7 @@ import {
   getStorageUsage,
   type SavedDesign,
 } from "../../utils/persistence";
+import { useChallengeVerification } from "../../hooks/useChallengeVerification";
 
 interface SaveLoadPanelProps {
   isOpen: boolean;
@@ -50,6 +51,7 @@ export function SaveLoadPanel({
   const { incrementStat, unlockBadge } = useAchievementStore();
   const { addXP } = useXPStore();
   const { totalCost, budgetCap } = useBudgetCalculation();
+  const { verifyAction } = useChallengeVerification();
 
   // Load saved designs and storage info
   useEffect(() => {
@@ -112,6 +114,9 @@ export function SaveLoadPanel({
           unlockBadge("bdg_efficient");
         }
       }
+
+      // Verify Challenge
+      verifyAction("SAVE_PLAN");
 
       // Clear feedback after 2 seconds
       setTimeout(() => setFeedback(null), 2000);

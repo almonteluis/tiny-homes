@@ -1,5 +1,8 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { useXPStore } from './xpStore';
+import { useStreakStore } from './streakStore';
+import { useAchievementStore } from './achievementStore';
 
 export type UnlockRequirementType = 'level' | 'achievement' | 'streak' | 'total-designs';
 
@@ -67,9 +70,9 @@ export const useUnlockStore = create<UnlockStore>()(
 
       checkUnlock: (item: UnlockableItem) => {
         const state = get();
-        const { currentLevel } = require('../stores/xpStore').useXPStore.getState();
-        const { currentStreak } = require('../stores/streakStore').useStreakStore.getState();
-        const { achievements } = require('../stores/achievementStore').useAchievementStore.getState();
+        const { currentLevel } = useXPStore.getState();
+        const { currentStreak } = useStreakStore.getState();
+        const { achievements } = useAchievementStore.getState();
 
         let unlocked = false;
 
@@ -124,8 +127,8 @@ export const useUnlockStore = create<UnlockStore>()(
 
       getUnlockProgress: (requirement: UnlockRequirement) => {
         const state = get();
-        const { currentLevel } = require('../stores/xpStore').useXPStore.getState();
-        const { currentStreak } = require('../stores/streakStore').useStreakStore.getState();
+        const { currentLevel } = useXPStore.getState();
+        const { currentStreak } = useStreakStore.getState();
 
         let current = 0;
 
@@ -140,7 +143,7 @@ export const useUnlockStore = create<UnlockStore>()(
             current = state.totalDesigns;
             break;
           case 'achievement':
-            const { achievements } = require('../stores/achievementStore').useAchievementStore.getState();
+            const { achievements } = useAchievementStore.getState();
             current = achievements.some((a: { id: string; unlocked: boolean }) =>
               a.id === requirement.description && a.unlocked
             ) ? 1 : 0;

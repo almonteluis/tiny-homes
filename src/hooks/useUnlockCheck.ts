@@ -247,7 +247,6 @@ export function useUnlockCheck(): UseUnlockCheckReturn {
  * Hook to check if a specific furniture item is unlocked
  */
 export function useFurnitureUnlock(furnitureId: string): boolean {
-  const currentLevel = useXPStore((s) => s.currentLevel);
   const unlockedItems = useUnlockStore((s) => s.unlockedItems);
 
   // Check if specifically unlocked
@@ -261,15 +260,6 @@ export function useFurnitureUnlock(furnitureId: string): boolean {
   );
 
   if (unlockableWithFurniture) {
-    return true;
-  }
-
-  // Check level-based unlocks from furniture constants
-  const { isFurnitureUnlocked } = require('../constants/furniture');
-  const { getFurnitureDefinition } = require('../constants/furniture');
-  const furniture = getFurnitureDefinition(furnitureId);
-
-  if (furniture && isFurnitureUnlocked(furniture, currentLevel)) {
     return true;
   }
 

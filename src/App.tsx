@@ -200,7 +200,8 @@ function CanvasScreen() {
   >("idle");
 
   const { notification, clearNotification } = useAchievementStore();
-  const { toast: challengeToast, clearToast: clearChallengeToast } = useChallengeToastStore();
+  const { toast: challengeToast, clearToast: clearChallengeToast } =
+    useChallengeToastStore();
   const { awardDailyChallenge } = useXPActions();
 
   const handleQuestionCreated = () => {
@@ -260,11 +261,17 @@ function CanvasScreen() {
       <BudgetCard />
 
       <nav className="hidden lg:block" aria-label="Design tools">
-        <Toolbar onQuickSave={performAutoSave} lastSaveStatus={lastSaveStatus} />
+        <Toolbar
+          onQuickSave={performAutoSave}
+          lastSaveStatus={lastSaveStatus}
+        />
       </nav>
 
       <div className="lg:hidden">
-        <MobileToolbar onQuickSave={performAutoSave} lastSaveStatus={lastSaveStatus} />
+        <MobileToolbar
+          onQuickSave={performAutoSave}
+          lastSaveStatus={lastSaveStatus}
+        />
       </div>
 
       <ControlsHint />

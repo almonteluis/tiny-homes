@@ -1,8 +1,7 @@
-import { useState, useEffect, memo } from 'react';
-import { Flame, X, Sparkles, Calendar, CheckCircle2 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { useStreakStore } from '../../stores/streakStore';
-import { useXPStore } from '../../stores/xpStore';
+import { useState, useEffect, memo } from "react";
+import { Flame, X, Sparkles, Calendar, CheckCircle2 } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { useStreakStore } from "../../stores/streakStore";
 
 interface DailyChallengeModalProps {
   onAccept?: () => void;
@@ -10,9 +9,9 @@ interface DailyChallengeModalProps {
 }
 
 // Haptic feedback helper
-const triggerHaptic = (type: 'light' | 'medium' | 'heavy' = 'light') => {
-  if ('vibrate' in navigator) {
-    const duration = type === 'light' ? 5 : type === 'medium' ? 15 : 25;
+const triggerHaptic = (type: "light" | "medium" | "heavy" = "light") => {
+  if ("vibrate" in navigator) {
+    const duration = type === "light" ? 5 : type === "medium" ? 15 : 25;
     navigator.vibrate(duration);
   }
 };
@@ -21,7 +20,8 @@ export const DailyChallengeModal = memo(function DailyChallengeModal({
   onAccept,
   onDismiss,
 }: DailyChallengeModalProps) {
-  const { dailyChallenge, completeDailyChallenge, currentStreak } = useStreakStore();
+  const { dailyChallenge, completeDailyChallenge, currentStreak } =
+    useStreakStore();
   const [isOpen, setIsOpen] = useState(false);
   const [hasShownToday, setHasShownToday] = useState(false);
 
@@ -29,10 +29,10 @@ export const DailyChallengeModal = memo(function DailyChallengeModal({
   useEffect(() => {
     if (!dailyChallenge || hasShownToday) return;
 
-    const today = new Date().toISOString().split('T')[0];
-    const lastShown = localStorage.getItem('tiny-homes-daily-challenge-shown');
+    const today = new Date().toISOString().split("T")[0];
+    const lastShown = localStorage.getItem("tiny-homes-daily-challenge-shown");
 
-    if (lastShown !== today && !dailyChallenge.completed) {
+    if (lastShown !== today && !dailyChallenge.isCompleted) {
       // Small delay for dramatic effect
       const timer = setTimeout(() => setIsOpen(true), 500);
       return () => clearTimeout(timer);
@@ -40,33 +40,41 @@ export const DailyChallengeModal = memo(function DailyChallengeModal({
   }, [dailyChallenge, hasShownToday]);
 
   const handleAccept = () => {
-    const today = new Date().toISOString().split('T')[0];
-    localStorage.setItem('tiny-homes-daily-challenge-shown', today);
+    const today = new Date().toISOString().split("T")[0];
+    localStorage.setItem("tiny-homes-daily-challenge-shown", today);
     setHasShownToday(true);
     setIsOpen(false);
-    triggerHaptic('medium');
+    triggerHaptic("medium");
     onAccept?.();
   };
 
   const handleDismiss = () => {
-    const today = new Date().toISOString().split('T')[0];
-    localStorage.setItem('tiny-homes-daily-challenge-shown', today);
+    const today = new Date().toISOString().split("T")[0];
+    localStorage.setItem("tiny-homes-daily-challenge-shown", today);
     setHasShownToday(true);
     setIsOpen(false);
-    triggerHaptic('light');
+    triggerHaptic("light");
     onDismiss?.();
   };
 
   if (!dailyChallenge) return null;
 
-  const challengeTypeColors = {
-    'budget-cap': 'from-amber-500 to-orange-600',
-    'constraint': 'from-blue-500 to-indigo-600',
-    'speed': 'from-green-500 to-emerald-600',
-    'theme': 'from-purple-500 to-violet-600',
+  const challengeTypeColors: Record<string, string> = {
+    BUDGET_SAVING: "from-amber-500 to-orange-600",
+    MATH_QUIZ: "from-blue-500 to-indigo-600",
+    BRICK_PLACEMENT: "from-green-500 to-emerald-600",
+    LOGIN: "from-purple-500 to-violet-600",
+    // Fallbacks for compatibility
+    "budget-cap": "from-amber-500 to-orange-600",
+    constraint: "from-blue-500 to-indigo-600",
+    speed: "from-green-500 to-emerald-600",
+    theme: "from-purple-500 to-violet-600",
   };
 
-  const gradientClass = challengeTypeColors[dailyChallenge.type] || challengeTypeColors['constraint'];
+  const gradientClass =
+    challengeTypeColors[dailyChallenge.type] ||
+    challengeTypeColors["constraint"] ||
+    "from-gray-500 to-slate-600";
 
   return (
     <AnimatePresence>
@@ -88,7 +96,7 @@ export const DailyChallengeModal = memo(function DailyChallengeModal({
               initial={{ opacity: 0, scale: 0.9, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              transition={{ type: 'spring', stiffness: 300, damping: 25 }}
+              transition={{ type: "spring", stiffness: 300, damping: 25 }}
               className="pointer-events-auto w-full max-w-md"
               onClick={(e) => e.stopPropagation()}
             >
@@ -102,7 +110,9 @@ export const DailyChallengeModal = memo(function DailyChallengeModal({
                 "
               >
                 {/* Decorative header */}
-                <div className={`absolute top-0 left-0 right-0 h-24 bg-gradient-to-br ${gradientClass} opacity-10`} />
+                <div
+                  className={`absolute top-0 left-0 right-0 h-24 bg-gradient-to-br ${gradientClass} opacity-10`}
+                />
 
                 {/* Close button */}
                 <button
@@ -116,7 +126,9 @@ export const DailyChallengeModal = memo(function DailyChallengeModal({
                 {/* Header */}
                 <div className="relative mb-6">
                   <div className="flex items-center gap-3 mb-2">
-                    <div className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${gradientClass} flex items-center justify-center shadow-lg`}>
+                    <div
+                      className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${gradientClass} flex items-center justify-center shadow-lg`}
+                    >
                       <Flame size={24} className="text-white" />
                     </div>
                     <div>
@@ -131,7 +143,10 @@ export const DailyChallengeModal = memo(function DailyChallengeModal({
                       <div className="flex items-center gap-1 text-sm text-primary/60">
                         <Calendar size={12} />
                         <span className="font-mono text-xs">
-                          {new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                          {new Date().toLocaleDateString("en-US", {
+                            month: "short",
+                            day: "numeric",
+                          })}
                         </span>
                       </div>
                     </div>
@@ -142,11 +157,17 @@ export const DailyChallengeModal = memo(function DailyChallengeModal({
                     <div className="flex items-center gap-2 mt-4 bg-accent/10 rounded-xl px-3 py-2">
                       <Flame size={16} className="text-accent" />
                       <div className="flex items-baseline gap-1">
-                        <span className="text-lg font-bold text-accent tabular-nums">{currentStreak}</span>
-                        <span className="text-xs text-accent/70">day streak</span>
+                        <span className="text-lg font-bold text-accent tabular-nums">
+                          {currentStreak}
+                        </span>
+                        <span className="text-xs text-accent/70">
+                          day streak
+                        </span>
                       </div>
                       {currentStreak >= 7 && (
-                        <span className="ml-auto text-[9px] font-mono text-accent/60">🔥 Hot!</span>
+                        <span className="ml-auto text-[9px] font-mono text-accent/60">
+                          🔥 Hot!
+                        </span>
                       )}
                     </div>
                   )}
@@ -164,15 +185,29 @@ export const DailyChallengeModal = memo(function DailyChallengeModal({
 
                 {/* XP reward banner */}
                 <div className="relative mb-6">
-                  <div className={`bg-gradient-to-r ${gradientClass} rounded-2xl p-4 flex items-center gap-3`}>
+                  <div
+                    className={`bg-gradient-to-r ${gradientClass} rounded-2xl p-4 flex items-center gap-3`}
+                  >
                     <div className="w-10 h-10 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center">
                       <Sparkles size={20} className="text-white" />
                     </div>
                     <div className="flex-1">
-                      <span className="text-white/70 text-xs">Bonus Reward</span>
-                      <div className="flex items-baseline gap-1">
-                        <span className="text-xl font-bold text-white tabular-nums">+{dailyChallenge.bonusXP}</span>
-                        <span className="text-white/80 text-sm">XP</span>
+                      <span className="text-white/70 text-xs">Rewards</span>
+                      <div className="flex items-baseline gap-3">
+                        <div className="flex items-baseline gap-1">
+                          <span className="text-xl font-bold text-white tabular-nums">
+                            +{dailyChallenge.reward.xp}
+                          </span>
+                          <span className="text-white/80 text-sm">XP</span>
+                        </div>
+                        {dailyChallenge.reward.currency > 0 && (
+                          <div className="flex items-baseline gap-1">
+                            <span className="text-xl font-bold text-white tabular-nums">
+                              +{dailyChallenge.reward.currency}
+                            </span>
+                            <span className="text-white/80 text-sm">Coins</span>
+                          </div>
+                        )}
                       </div>
                     </div>
                     <div className="text-right">

@@ -1,6 +1,7 @@
-import { memo, useEffect, useRef, useState } from 'react';
-import { Sparkles, TrendingUp } from 'lucide-react';
-import { useXPStore, LEVEL_DEFINITIONS } from '../../stores/xpStore';
+import { memo, useEffect, useRef, useState } from "react";
+import { Sparkles, TrendingUp } from "lucide-react";
+import { useXPStore } from "../../stores/xpStore";
+import { PROGRESSION_CONFIG } from "../../constants/progression";
 
 interface XPBarProps {
   className?: string;
@@ -8,13 +9,19 @@ interface XPBarProps {
 }
 
 // Animated number component
-const AnimatedXPNumber = memo(function AnimatedXPNumber({ value }: { value: number }) {
+const AnimatedXPNumber = memo(function AnimatedXPNumber({
+  value,
+}: {
+  value: number;
+}) {
   const [displayValue, setDisplayValue] = useState(value);
   const previousValue = useRef(value);
   const animationRef = useRef<number>();
 
   useEffect(() => {
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
     if (prefersReducedMotion) {
       setDisplayValue(value);
       return;
@@ -29,7 +36,9 @@ const AnimatedXPNumber = memo(function AnimatedXPNumber({ value }: { value: numb
       const elapsed = currentTime - startTime;
       const progress = Math.min(elapsed / duration, 1);
       const easeOut = 1 - Math.pow(1 - progress, 3);
-      const currentValue = Math.round(startValue + (endValue - startValue) * easeOut);
+      const currentValue = Math.round(
+        startValue + (endValue - startValue) * easeOut,
+      );
 
       setDisplayValue(currentValue);
 
@@ -51,14 +60,20 @@ const AnimatedXPNumber = memo(function AnimatedXPNumber({ value }: { value: numb
   return <span className="tabular-nums">{displayValue}</span>;
 });
 
-export const XPBar = memo(function XPBar({ className = '', compact = false }: XPBarProps) {
-  const { totalXP, currentLevel, xpInCurrentLevel, xpToNextLevel, addXP } = useXPStore();
+export const XPBar = memo(function XPBar({
+  className = "",
+  compact = false,
+}: XPBarProps) {
+  const { totalXP, currentLevelId, xpInCurrentLevel, xpToNextLevel, addXP } =
+    useXPStore();
   const [showAdd, setShowAdd] = useState(false);
   const [addedXP, setAddedXP] = useState(0);
 
   // Listen for XP gain events
   useEffect(() => {
-    const handleXPGain = (event: CustomEvent<{ amount: number; source: string }>) => {
+    const handleXPGain = (
+      event: CustomEvent<{ amount: number; source: string }>,
+    ) => {
       setAddedXP(event.detail.amount);
       setShowAdd(true);
       addXP(event.detail.amount, event.detail.source);
@@ -68,17 +83,24 @@ export const XPBar = memo(function XPBar({ className = '', compact = false }: XP
       }, 1500);
     };
 
-    window.addEventListener('xp-gain' as any, handleXPGain);
-    return () => window.removeEventListener('xp-gain' as any, handleXPGain);
+    window.addEventListener("xp-gain" as any, handleXPGain);
+    return () => window.removeEventListener("xp-gain" as any, handleXPGain);
   }, [addXP]);
 
-  const progressPercentage = xpToNextLevel > 0 ? (xpInCurrentLevel / xpToNextLevel) * 100 : 100;
-  const currentLevelDef = LEVEL_DEFINITIONS.find((l) => l.level === currentLevel);
-  const nextLevelDef = LEVEL_DEFINITIONS.find((l) => l.level === currentLevel + 1);
+  const progressPercentage =
+    xpToNextLevel > 0 ? (xpInCurrentLevel / xpToNextLevel) * 100 : 100;
+
+  const currentIdx = PROGRESSION_CONFIG.levels.findIndex(
+    (l) => l.id === currentLevelId,
+  );
+  const currentLevelDef = PROGRESSION_CONFIG.levels[currentIdx];
+  const nextLevelDef = PROGRESSION_CONFIG.levels[currentIdx + 1];
 
   // Helper function to trigger XP gain
   const triggerXP = (amount: number, source: string) => {
-    window.dispatchEvent(new CustomEvent('xp-gain', { detail: { amount, source } }));
+    window.dispatchEvent(
+      new CustomEvent("xp-gain", { detail: { amount, source } }),
+    );
   };
 
   if (compact) {
@@ -87,7 +109,7 @@ export const XPBar = memo(function XPBar({ className = '', compact = false }: XP
         <div className="relative">
           <div
             className="w-8 h-8 rounded-lg flex items-center justify-center"
-            style={{ backgroundColor: 'rgba(45, 90, 61, 0.1)' }}
+            style={{ backgroundColor: "rgba(45, 90, 61, 0.1)" }}
           >
             <Sparkles size={14} className="text-primary" strokeWidth={2} />
           </div>
@@ -99,8 +121,12 @@ export const XPBar = memo(function XPBar({ className = '', compact = false }: XP
           )}
         </div>
         <div className="flex flex-col">
-          <span className="text-[8px] font-mono text-primary/40 uppercase tracking-wider">Level {currentLevel}</span>
-          <span className="text-xs font-bold text-primary tabular-nums">{totalXP} XP</span>
+          <span className="text-[8px] font-mono text-primary/40 uppercase tracking-wider">
+            {currentLevelDef?.title || "Apprentice"}
+          </span>
+          <span className="text-xs font-bold text-primary tabular-nums">
+            {totalXP} XP
+          </span>
         </div>
       </div>
     );
@@ -122,16 +148,16 @@ export const XPBar = memo(function XPBar({ className = '', compact = false }: XP
         <div className="flex items-center gap-2">
           <div
             className="w-8 h-8 rounded-lg flex items-center justify-center"
-            style={{ backgroundColor: 'rgba(45, 90, 61, 0.1)' }}
+            style={{ backgroundColor: "rgba(45, 90, 61, 0.1)" }}
           >
             <Sparkles size={16} className="text-primary" strokeWidth={2} />
           </div>
           <div className="flex flex-col">
             <span className="text-[8px] font-mono font-bold uppercase tracking-wider text-primary/40">
-              Level {currentLevel}
+              Level {currentIdx + 1}
             </span>
             <span className="text-sm font-display font-semibold text-primary">
-              {currentLevelDef?.title || 'Apprentice'}
+              {currentLevelDef?.title || "Apprentice"}
             </span>
           </div>
         </div>
@@ -159,8 +185,8 @@ export const XPBar = memo(function XPBar({ className = '', compact = false }: XP
           className="h-full transition-all duration-500 ease-out relative overflow-hidden"
           style={{
             width: `${Math.min(progressPercentage, 100)}%`,
-            background: `linear-gradient(90deg, ${currentLevelDef?.color || '#2D5A3D'} 0%, ${
-              nextLevelDef?.color || '#4A7C59'
+            background: `linear-gradient(90deg, ${currentLevelDef?.rewards.themeColor || "#CD7F32"} 0%, ${
+              nextLevelDef?.rewards.themeColor || "#C0C0C0"
             } 100%)`,
           }}
         >

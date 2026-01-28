@@ -1,47 +1,51 @@
-import { memo } from 'react';
-import { Crown, Medal } from 'lucide-react';
-import { useXPStore, LEVEL_DEFINITIONS } from '../../stores/xpStore';
+import { memo } from "react";
+import { Crown, Medal } from "lucide-react";
+import { useXPStore } from "../../stores/xpStore";
+import { PROGRESSION_CONFIG } from "../../constants/progression";
 
 interface LevelBadgeProps {
   className?: string;
   showTitle?: boolean;
-  size?: 'sm' | 'md' | 'lg';
+  size?: "sm" | "md" | "lg";
   onClick?: () => void;
 }
 
 export const LevelBadge = memo(function LevelBadge({
-  className = '',
+  className = "",
   showTitle = true,
-  size = 'md',
+  size = "md",
   onClick,
 }: LevelBadgeProps) {
-  const { currentLevel, totalXP } = useXPStore();
-  const levelDef = LEVEL_DEFINITIONS.find((l) => l.level === currentLevel);
+  const { currentLevelId, totalXP } = useXPStore();
+  const levelIdx = PROGRESSION_CONFIG.levels.findIndex(
+    (l) => l.id === currentLevelId,
+  );
+  const levelDef = PROGRESSION_CONFIG.levels[levelIdx];
 
   if (!levelDef) return null;
 
   const sizeClasses = {
-    sm: 'w-8 h-8 text-sm',
-    md: 'w-12 h-12 text-xl',
-    lg: 'w-16 h-16 text-3xl',
+    sm: "w-8 h-8 text-sm",
+    md: "w-12 h-12 text-xl",
+    lg: "w-16 h-16 text-3xl",
   };
 
   const textSizeClasses = {
-    sm: 'text-[8px]',
-    md: 'text-[10px]',
-    lg: 'text-xs',
+    sm: "text-[8px]",
+    md: "text-[10px]",
+    lg: "text-xs",
   };
 
-  const isTopLevel = currentLevel >= 7;
-  const isHighLevel = currentLevel >= 5;
+  const isTopLevel = levelIdx >= 4;
+  const isHighLevel = levelIdx >= 2;
 
   return (
     <div
       className={`
         relative flex items-center gap-2
-        ${onClick ? 'cursor-pointer' : ''}
+        ${onClick ? "cursor-pointer" : ""}
         transition-transform duration-200
-        ${onClick ? 'hover:scale-105 active:scale-95' : ''}
+        ${onClick ? "hover:scale-105 active:scale-95" : ""}
         ${className}
       `}
       onClick={onClick}
@@ -53,10 +57,10 @@ export const LevelBadge = memo(function LevelBadge({
           <div
             className={`
               absolute inset-0 rounded-full
-              ${isTopLevel ? 'animate-spin-slow' : 'animate-pulse-soft'}
+              ${isTopLevel ? "animate-spin-slow" : "animate-pulse-soft"}
             `}
             style={{
-              background: `conic-gradient(from 0deg, ${levelDef.color}40, transparent, ${levelDef.color}40)`,
+              background: `conic-gradient(from 0deg, ${levelDef.rewards.themeColor}40, transparent, ${levelDef.rewards.themeColor}40)`,
             }}
           />
         )}
@@ -70,17 +74,20 @@ export const LevelBadge = memo(function LevelBadge({
             transition-all duration-300
           `}
           style={{
-            backgroundColor: `${levelDef.color}20`,
-            border: `2px solid ${levelDef.color}40`,
+            backgroundColor: `${levelDef.rewards.themeColor}20`,
+            border: `2px solid ${levelDef.rewards.themeColor}40`,
             boxShadow: isTopLevel
-              ? `0 0 20px ${levelDef.color}40, 0 4px 12px rgba(0,0,0,0.15)`
+              ? `0 0 20px ${levelDef.rewards.themeColor}40, 0 4px 12px rgba(0,0,0,0.15)`
               : `0 4px 12px rgba(0,0,0,0.1)`,
           }}
         >
           {isTopLevel ? (
-            <Crown size={size === 'sm' ? 14 : size === 'md' ? 20 : 28} style={{ color: levelDef.color }} />
+            <Crown
+              size={size === "sm" ? 14 : size === "md" ? 20 : 28}
+              style={{ color: levelDef.rewards.themeColor }}
+            />
           ) : (
-            <span className="drop-shadow-sm">{levelDef.badgeIcon}</span>
+            <span className="drop-shadow-sm">🏗️</span>
           )}
         </div>
 
@@ -90,11 +97,11 @@ export const LevelBadge = memo(function LevelBadge({
             absolute -bottom-1 -right-1
             rounded-full flex items-center justify-center
             font-bold tabular-nums text-white
-            ${size === 'sm' ? 'w-4 h-4 text-[8px]' : size === 'md' ? 'w-5 h-5 text-[10px]' : 'w-6 h-6 text-xs'}
+            ${size === "sm" ? "w-4 h-4 text-[8px]" : size === "md" ? "w-5 h-5 text-[10px]" : "w-6 h-6 text-xs"}
           `}
-          style={{ backgroundColor: levelDef.color }}
+          style={{ backgroundColor: levelDef.rewards.themeColor }}
         >
-          {currentLevel}
+          {levelIdx + 1}
         </div>
       </div>
 
@@ -104,12 +111,14 @@ export const LevelBadge = memo(function LevelBadge({
           <span
             className={`
               font-display font-semibold text-primary
-              ${size === 'sm' ? 'text-xs' : size === 'md' ? 'text-sm' : 'text-base'}
+              ${size === "sm" ? "text-xs" : size === "md" ? "text-sm" : "text-base"}
             `}
           >
             {levelDef.title}
           </span>
-          <span className={`${textSizeClasses[size]} font-mono text-primary/50`}>
+          <span
+            className={`${textSizeClasses[size]} font-mono text-primary/50`}
+          >
             {totalXP.toLocaleString()} XP
           </span>
         </div>
@@ -118,7 +127,11 @@ export const LevelBadge = memo(function LevelBadge({
       {/* Decorative elements for high levels */}
       {isHighLevel && !showTitle && (
         <div className="absolute -top-1 -right-1">
-          <Medal size={12} style={{ color: levelDef.color }} className="animate-pulse-soft" />
+          <Medal
+            size={12}
+            style={{ color: levelDef.rewards.themeColor }}
+            className="animate-pulse-soft"
+          />
         </div>
       )}
     </div>

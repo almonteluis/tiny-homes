@@ -9,7 +9,9 @@ import { useAutoSave } from "./hooks/useAutoSave";
 import { X } from "lucide-react";
 import type { HouseType } from "./types";
 
-const Scene = lazy(() => import("./components/canvas/Scene").then(m => ({ default: m.Scene })));
+const Scene = lazy(() =>
+  import("./components/canvas/Scene").then((m) => ({ default: m.Scene })),
+);
 import { Toolbar } from "./components/ui/Toolbar";
 import { ControlsHint } from "./components/ui/ControlsHint";
 import { Header } from "./components/ui/Header";
@@ -22,6 +24,9 @@ import { BudgetCard } from "./components/ui/BudgetCard";
 import { SaveLoadPanel } from "./components/ui/SaveLoadPanel";
 import { MobileToolbar } from "./components/ui/MobileToolbar";
 import { Agentation } from "agentation";
+import { DailyChallengeModal } from "./components/ui/DailyChallengeModal";
+import { useStreakStore } from "./stores/streakStore";
+import { useXPActions } from "./hooks/useXPActions";
 
 // Transition variants for consistent animations
 const transitionVariants = {
@@ -29,33 +34,33 @@ const transitionVariants = {
   fadeUp: {
     initial: { opacity: 0, y: 20 },
     animate: { opacity: 1, y: 0 },
-    exit: { opacity: 0, y: -20 }
+    exit: { opacity: 0, y: -20 },
   },
   // Scale and fade for blueprint reveal effect
   blueprintReveal: {
     initial: { opacity: 0, scale: 0.95 },
     animate: { opacity: 1, scale: 1 },
-    exit: { opacity: 0, scale: 1.02 }
+    exit: { opacity: 0, scale: 1.02 },
   },
   // Zoom effect for entering canvas
   zoomIn: {
     initial: { opacity: 0, scale: 1.1 },
     animate: { opacity: 1, scale: 1 },
-    exit: { opacity: 0, scale: 0.95 }
-  }
+    exit: { opacity: 0, scale: 0.95 },
+  },
 };
 
 // Page transition config
 const pageTransition = {
   duration: 0.4,
-  ease: [0.4, 0, 0.2, 1] as const
+  ease: [0.4, 0, 0.2, 1] as const,
 };
 
 // Progress Step Component
 function ProgressStep({
   step,
   current,
-  label
+  label,
 }: {
   step: number;
   current: number;
@@ -66,27 +71,38 @@ function ProgressStep({
 
   return (
     <div className="flex items-center gap-2">
-      <div className={`
+      <div
+        className={`
         w-8 h-8 rounded-full border-2 flex items-center justify-center transition-all duration-300
-        ${isActive
-          ? 'bg-white border-white text-[#1e3a8a]'
-          : isPast
-            ? 'bg-white/20 border-white/40 text-white/60'
-            : 'bg-transparent border-white/30 text-white/40'
+        ${
+          isActive
+            ? "bg-white border-white text-[#1e3a8a]"
+            : isPast
+              ? "bg-white/20 border-white/40 text-white/60"
+              : "bg-transparent border-white/30 text-white/40"
         }
-      `}>
+      `}
+      >
         {isPast ? (
-          <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="3">
+          <svg
+            viewBox="0 0 24 24"
+            className="w-4 h-4"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3"
+          >
             <path d="M5 13l4 4L19 7" />
           </svg>
         ) : (
           <span className="text-xs font-bold">{step}</span>
         )}
       </div>
-      <span className={`
+      <span
+        className={`
         text-xs font-mono uppercase tracking-wider transition-colors duration-300
-        ${isActive || isPast ? 'text-white' : 'text-white/40'}
-      `}>
+        ${isActive || isPast ? "text-white" : "text-white/40"}
+      `}
+      >
         {label}
       </span>
     </div>
@@ -96,7 +112,7 @@ function ProgressStep({
 // Close Button for going back
 function BackButton({
   onClick,
-  label = "Go back"
+  label = "Go back",
 }: {
   onClick: () => void;
   label?: string;
@@ -111,7 +127,10 @@ function BackButton({
       className="absolute top-4 left-4 z-50 p-2 rounded-full bg-white/10 hover:bg-white/20
         border border-white/20 transition-all duration-300 group"
     >
-      <X size={20} className="text-white group-hover:scale-110 transition-transform" />
+      <X
+        size={20}
+        className="text-white group-hover:scale-110 transition-transform"
+      />
     </motion.button>
   );
 }
@@ -137,7 +156,7 @@ function HouseTypeScreen({ onNext }: { onNext: (type: string) => void }) {
 function TemplateScreen({
   onBack,
   onNext,
-  selectedHouseType
+  selectedHouseType,
 }: {
   onBack: () => void;
   onNext: (templateId?: string) => void;
@@ -162,15 +181,38 @@ function TemplateScreen({
   );
 }
 
+import { AchievementToast } from "./components/ui/AchievementToast";
+import { AchievementPanel } from "./components/ui/AchievementPanel";
+import { useAchievementStore } from "./stores/achievementStore";
+
 // Canvas Screen
 function CanvasScreen() {
   const [isQuestionCreatorOpen, setIsQuestionCreatorOpen] = useState(false);
   const [isMathChallengeOpen, setIsMathChallengeOpen] = useState(false);
+  const [isAchievementPanelOpen, setIsAchievementPanelOpen] = useState(false);
   const [isSaveLoadOpen, setIsSaveLoadOpen] = useState(false);
-  const [lastSaveStatus, setLastSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
+  const [lastSaveStatus, setLastSaveStatus] = useState<
+    "idle" | "saving" | "saved"
+  >("idle");
+
+  const { notification, clearNotification } = useAchievementStore();
+  const { awardDailyChallenge } = useXPActions();
 
   const handleQuestionCreated = () => {
     setIsMathChallengeOpen(true);
+  };
+
+  const handleChallengeAccept = () => {
+    const state = useStreakStore.getState();
+    // If it's a login challenge, complete it immediately
+    if (state.dailyChallenge?.type === "LOGIN") {
+      awardDailyChallenge(
+        state.dailyChallenge.reward.xp,
+        state.dailyChallenge.reward.currency,
+      );
+    }
+    // For other challenges, we currently just acknowledge receipt.
+    // Future work: Add listeners for other types.
   };
 
   useKeyboardShortcuts();
@@ -179,8 +221,8 @@ function CanvasScreen() {
     enabled: true,
     onSave: (success) => {
       if (success) {
-        setLastSaveStatus('saved');
-        setTimeout(() => setLastSaveStatus('idle'), 2000);
+        setLastSaveStatus("saved");
+        setTimeout(() => setLastSaveStatus("idle"), 2000);
       }
     },
   });
@@ -213,6 +255,7 @@ function CanvasScreen() {
         onOpenQuestionCreator={() => setIsQuestionCreatorOpen(true)}
         onOpenMathChallenge={() => setIsMathChallengeOpen(true)}
         onOpenSaveLoad={() => setIsSaveLoadOpen(true)}
+        onOpenAchievements={() => setIsAchievementPanelOpen(true)}
       />
 
       <PauseOverlay />
@@ -230,8 +273,20 @@ function CanvasScreen() {
         isOpen={isMathChallengeOpen}
         onClose={() => setIsMathChallengeOpen(false)}
       />
+
+      {/* Notifications */}
+      {notification && (
+        <AchievementToast badge={notification} onClose={clearNotification} />
+      )}
+
       <OnboardingOverlay />
       <Agentation />
+      <DailyChallengeModal onAccept={handleChallengeAccept} />
+
+      <AchievementPanel
+        isOpen={isAchievementPanelOpen}
+        onClose={() => setIsAchievementPanelOpen(false)}
+      />
     </motion.div>
   );
 }
@@ -240,7 +295,9 @@ function App() {
   const { gameState } = useGameStateStore();
 
   // Local state for tracking current selection step
-  const [pendingHouseType, setPendingHouseType] = useState<HouseType | null>(null);
+  const [pendingHouseType, setPendingHouseType] = useState<HouseType | null>(
+    null,
+  );
   const [showTemplate, setShowTemplate] = useState(false);
 
   // Handle house type selection with smooth transition
@@ -266,7 +323,7 @@ function App() {
     <div className="w-full h-full relative overflow-hidden">
       {/* Animated Progress Indicator */}
       <AnimatePresence>
-        {(gameState === 'menu' || showTemplate) && (
+        {(gameState === "menu" || showTemplate) && (
           <motion.div
             key="progress"
             initial={{ opacity: 0, y: -20 }}
@@ -274,15 +331,28 @@ function App() {
             exit={{ opacity: 0, y: -20 }}
             className="fixed top-0 left-0 right-0 z-50 flex justify-center py-3 pointer-events-none"
             style={{
-              background: 'linear-gradient(to bottom, rgba(30, 58, 138, 0.95) 0%, transparent 100%)'
+              background:
+                "linear-gradient(to bottom, rgba(30, 58, 138, 0.95) 0%, transparent 100%)",
             }}
           >
             <div className="flex items-center gap-6">
-              <ProgressStep step={1} current={showTemplate ? 2 : 1} label="Structure" />
+              <ProgressStep
+                step={1}
+                current={showTemplate ? 2 : 1}
+                label="Structure"
+              />
               <div className="w-12 h-px bg-white/20" />
-              <ProgressStep step={2} current={showTemplate ? 2 : 1} label="Layout" />
+              <ProgressStep
+                step={2}
+                current={showTemplate ? 2 : 1}
+                label="Layout"
+              />
               <div className="w-12 h-px bg-white/20" />
-              <ProgressStep step={3} current={gameState === 'playing' ? 3 : 1} label="Design" />
+              <ProgressStep
+                step={3}
+                current={gameState === "playing" ? 3 : 1}
+                label="Design"
+              />
             </div>
           </motion.div>
         )}
@@ -290,11 +360,11 @@ function App() {
 
       {/* Animated Screen Transitions */}
       <AnimatePresence mode="wait">
-        {gameState === 'menu' && !showTemplate && (
+        {gameState === "menu" && !showTemplate && (
           <HouseTypeScreen onNext={handleSelectHouse} />
         )}
 
-        {gameState === 'menu' && showTemplate && (
+        {gameState === "menu" && showTemplate && (
           <TemplateScreen
             onBack={handleBackToHouses}
             onNext={handleSelectTemplate}
@@ -302,9 +372,7 @@ function App() {
           />
         )}
 
-        {gameState === 'playing' && (
-          <CanvasScreen />
-        )}
+        {gameState === "playing" && <CanvasScreen />}
       </AnimatePresence>
     </div>
   );

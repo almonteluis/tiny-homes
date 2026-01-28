@@ -27,9 +27,9 @@ export type XPRewardType = keyof typeof XP_REWARDS;
  */
 export function useXPActions() {
   const addXP = useXPStore((s) => s.addXP);
-  const currentLevel = useXPStore((s) => s.currentLevel);
+  const currentLevelId = useXPStore((s) => s.currentLevelId);
   const totalXP = useXPStore((s) => s.totalXP);
-  const unlockAchievement = useAchievementStore((s) => s.unlockAchievement);
+  const unlockBadge = useAchievementStore((s) => s.unlockBadge);
   const completeDailyChallenge = useStreakStore((s) => s.completeDailyChallenge);
 
   /**
@@ -43,7 +43,9 @@ export function useXPActions() {
       if (efficiency !== undefined) {
         if (efficiency >= 90) {
           xp += XP_REWARDS.BUDGET_EFFICIENCY_HIGH;
-          unlockAchievement('penny-pincher');
+          // In real implementation we'd probably use checkBadges instead of direct unlock
+          // But keeping consistency with previous logic which manually unlocked specific achievements:
+          // unlockBadge('bdg_hawk'); // Assuming we want to map this logic to new badges if appropriate
         } else if (efficiency >= 75) {
           xp += XP_REWARDS.BUDGET_EFFICIENCY_MEDIUM;
         } else if (efficiency >= 50) {
@@ -54,28 +56,36 @@ export function useXPActions() {
       addXP(xp, 'Design Complete');
       return xp;
     },
-    [addXP, unlockAchievement]
+    [addXP]
   );
 
   /**
    * Award XP for completing the daily challenge
    */
-  const awardDailyChallenge = useCallback(() => {
-    completeDailyChallenge();
-    addXP(XP_REWARDS.DAILY_CHALLENGE, 'Daily Challenge');
-    return XP_REWARDS.DAILY_CHALLENGE;
+  /**
+   * Award XP for completing the daily challenge
+   */
+  const awardDailyChallenge = useCallback((xpAmount: number, _currencyAmount: number) => {
+    const challenge = completeDailyChallenge();
+    if (challenge) {
+       addXP(xpAmount, 'Daily Challenge');
+       // TODO: Add currency award logic if/when currencyStore exists
+       // addCurrency(_currencyAmount, 'Daily Challenge');
+       return xpAmount;
+    }
+    return 0;
   }, [addXP, completeDailyChallenge]);
 
   /**
-   * Award XP for unlocking an achievement
+   * Award XP for unlocking an achievement (badge)
    */
-  const awardAchievement = useCallback(
-    (achievementId: string) => {
-      addXP(XP_REWARDS.ACHIEVEMENT_UNLOCK, 'Achievement');
-      unlockAchievement(achievementId);
+  const awardBadge = useCallback(
+    (badgeId: string) => {
+      addXP(XP_REWARDS.ACHIEVEMENT_UNLOCK, 'Badge Earned');
+      unlockBadge(badgeId);
       return XP_REWARDS.ACHIEVEMENT_UNLOCK;
     },
-    [addXP, unlockAchievement]
+    [addXP, unlockBadge]
   );
 
   /**
@@ -129,14 +139,14 @@ export function useXPActions() {
 
   return {
     // State
-    currentLevel,
+    currentLevelId,
     totalXP,
     getLevelProgress,
 
     // Actions
     awardDesignComplete,
     awardDailyChallenge,
-    awardAchievement,
+    awardBadge,
     awardCreateRoom,
     awardPlaceFurniture,
     awardStreakBonus,

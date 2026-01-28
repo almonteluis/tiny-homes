@@ -21,13 +21,13 @@ const requirementLabels: Record<UnlockRequirementType, string> = {
   'total-designs': 'Designs Created',
 };
 
-// Persuasive messaging based on progress
+// Persuasive messaging based on progress - Enhanced with goal gradient effect
 const getProgressMessage = (percentage: number, current: number, required: number): string => {
-  if (percentage >= 100) return 'Unlocked!';
-  if (percentage >= 75) return `Almost there! Just ${required - current} more!`;
-  if (percentage >= 50) return `Halfway there! Keep going!`;
-  if (percentage >= 25) return `Making progress! ${required - current} to go!`;
-  return `Start your journey! ${required - current} needed`;
+  if (percentage >= 100) return 'You unlocked it!';
+  if (percentage >= 75) return `So close! Just ${required - current} more!`;
+  if (percentage >= 50) return `Halfway there! Keep pushing!`;
+  if (percentage >= 25) return `Great start! ${required - current} to go!`;
+  return `Begin your journey! ${required - current} to unlock`;
 };
 
 interface UnlockProgressPanelProps {
@@ -90,10 +90,10 @@ export function UnlockProgressPanel({ className = '' }: UnlockProgressPanelProps
           </div>
           <div>
             <h3 className="font-display font-semibold text-primary">
-              {isUnlocked ? 'New Unlocks Available!' : 'Next Unlock'}
+              {isUnlocked ? 'Rewards Unlocked!' : 'Next Reward'}
             </h3>
             <p className="text-[10px] text-text-muted">
-              {isUnlocked ? 'You earned new items!' : 'Progress toward new content'}
+              {isUnlocked ? 'New items are yours!' : 'Keep going to unlock'}
             </p>
           </div>
         </div>
@@ -230,7 +230,7 @@ export function UnlockProgressPanel({ className = '' }: UnlockProgressPanelProps
               <div className="flex items-center gap-2 px-3 py-2 bg-accent/10 rounded-xl border border-accent/20">
                 <Sparkles size={16} className="text-accent" />
                 <p className="text-xs text-accent font-medium">
-                  New furniture items are now available!
+                  Awesome! New furniture is ready for you!
                 </p>
               </div>
             </motion.div>
@@ -242,7 +242,7 @@ export function UnlockProgressPanel({ className = '' }: UnlockProgressPanelProps
               <div className="flex items-center gap-2 text-xs text-text-muted/60">
                 <Target size={14} className="text-primary/40" />
                 <span>
-                  Complete {required - current} more {nextUnlock.requirement.type === 'total-designs' ? 'designs' : nextUnlock.requirement.type}
+                  Just {required - current} more {nextUnlock.requirement.type === 'total-designs' ? 'designs' : nextUnlock.requirement.type} to unlock!
                 </span>
               </div>
             </div>
@@ -299,9 +299,9 @@ export function UnlockProgressCompact({ className = '' }: UnlockProgressCompactP
           <p className="text-xs font-semibold text-primary truncate">{nextUnlock.name}</p>
           <p className="text-[10px] text-text-muted">
             {isUnlocked ? (
-              <span className="text-accent font-bold">Now available!</span>
+              <span className="text-accent font-bold">Unlocked!</span>
             ) : (
-              <span>{Math.round(percentage)}% progress</span>
+              <span>{Math.round(percentage)}% to unlock</span>
             )}
           </p>
         </div>
@@ -333,7 +333,7 @@ export function UnlockProgressMini({ className = '' }: { className?: string }) {
   return (
     <div className={`flex items-center gap-2 text-xs ${className}`}>
       <span className="opacity-70">{nextUnlock.icon}</span>
-      <span className="text-text-muted">Next: {nextUnlock.name}</span>
+      <span className="text-text-muted">Unlock: {nextUnlock.name}</span>
       <Lock size={12} className="text-text-muted/40" />
     </div>
   );

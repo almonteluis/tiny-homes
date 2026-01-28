@@ -45,12 +45,12 @@ const SOCIAL_PLATFORMS = [
   },
 ];
 
-// Persuasive copy for sharing
+// Persuasive copy for sharing - Enhanced with social proof and benefits
 const SHARE_MESSAGES = {
-  title: 'Share Your Masterpiece',
-  description: 'Inspire others with your tiny house design!',
+  title: 'Showcase Your Design',
+  description: 'Inspire others with your tiny house masterpiece!',
   socialProof: 'Join thousands of designers sharing their creations',
-  incentive: 'Sharing helps you get feedback and earn community badges!',
+  incentive: 'Share to get feedback and unlock community badges!',
 };
 
 export function ShareModal({ isOpen, onClose }: ShareModalProps) {
@@ -198,7 +198,7 @@ export function ShareModal({ isOpen, onClose }: ShareModalProps) {
                       type="text"
                       value={designName}
                       onChange={(e) => setDesignName(e.target.value)}
-                      placeholder="My Amazing Tiny Home"
+                      placeholder="My Dream Tiny Home"
                       className="w-full px-4 py-3 rounded-xl border-2 border-primary/20 focus:border-accent/50 focus:outline-none focus:ring-2 focus:ring-accent/20 font-sans bg-white/50 transition-all"
                     />
                   </motion.div>
@@ -211,7 +211,7 @@ export function ShareModal({ isOpen, onClose }: ShareModalProps) {
                   >
                     <label className="flex items-center gap-2 text-sm font-sans font-semibold text-primary mb-2">
                       <Link size={16} className="text-primary" />
-                      Shareable Link
+                      Share Your Design
                     </label>
                     <div className="flex gap-3">
                       <div className="flex-1 relative">
@@ -241,7 +241,7 @@ export function ShareModal({ isOpen, onClose }: ShareModalProps) {
                     transition={{ delay: 0.3 }}
                   >
                     <label className="text-sm font-sans font-semibold text-primary mb-2 block">
-                      Share Message
+                      Your Message
                     </label>
                     <textarea
                       value={shareText}
@@ -266,7 +266,7 @@ export function ShareModal({ isOpen, onClose }: ShareModalProps) {
                   >
                     <label className="flex items-center gap-2 text-sm font-sans font-semibold text-primary mb-3">
                       <Users size={16} className="text-primary" />
-                      Share on Social Media
+                      Share With Friends
                     </label>
                     <div className="grid grid-cols-3 gap-3">
                       {socialUrls && SOCIAL_PLATFORMS.map((platform) => {
@@ -312,7 +312,7 @@ export function ShareModal({ isOpen, onClose }: ShareModalProps) {
                   >
                     <label className="flex items-center gap-2 text-sm font-sans font-semibold text-primary mb-3">
                       <Download size={16} className="text-primary" />
-                      Save Your Design
+                      Download Your Design
                     </label>
                     <button
                       onClick={handleExportImage}

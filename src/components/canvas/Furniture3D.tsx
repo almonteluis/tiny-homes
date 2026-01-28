@@ -1,107 +1,26 @@
-import { useMemo, Suspense, useRef, useState } from 'react';
-import { useLoader, ThreeEvent, useFrame, useThree } from '@react-three/fiber';
-import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
-import { MTLLoader } from 'three/examples/jsm/loaders/MTLLoader.js';
-import * as THREE from 'three';
-import type { FurnitureItem } from '../../types';
-import { getFurnitureDefinition } from '../../constants/furniture';
-import { useSelectionStore } from '../../stores/selectionStore';
-import { useToolStore } from '../../stores/toolStore';
-import { useDesignStore } from '../../stores/designStore';
-import { colors } from '../../constants/colors';
+import { useRef, useState, Suspense } from "react";
+import { ThreeEvent, useThree, useFrame } from "@react-three/fiber";
+import * as THREE from "three";
+import type { FurnitureItem } from "../../types";
+import { getFurnitureDefinition } from "../../constants/furniture";
+import { useSelectionStore } from "../../stores/selectionStore";
+import { useToolStore } from "../../stores/toolStore";
+import { useDesignStore } from "../../stores/designStore";
+import { colors } from "../../constants/colors";
+// import { Particles } from "./Particles";
+import { LegoBrick } from "./LegoBrick";
 
 interface Furniture3DProps {
   item: FurnitureItem;
 }
 
-// Component that loads OBJ with materials (HIGH DETAIL)
-function OBJModel({ item, definition }: { item: FurnitureItem; definition: ReturnType<typeof getFurnitureDefinition> }) {
-  if (!definition) return null;
-
-  const mtlPath = definition.modelPath.replace('.obj', '.mtl');
-
-  const materials = useLoader(MTLLoader, mtlPath);
-  const obj = useLoader(OBJLoader, definition.modelPath, (loader) => {
-    materials.preload();
-    loader.setMaterials(materials);
-  });
-
-  const clonedObj = useMemo(() => {
-    const clone = obj.clone();
-    const box = new THREE.Box3().setFromObject(clone);
-    const size = box.getSize(new THREE.Vector3());
-    const center = box.getCenter(new THREE.Vector3());
-
-    const targetWidth = definition.width * 0.9;
-    const targetDepth = definition.height * 0.9;
-    const scaleX = targetWidth / size.x;
-    const scaleZ = targetDepth / size.z;
-    const scale = Math.min(scaleX, scaleZ);
-
-    clone.scale.set(scale, scale, scale);
-    clone.position.x = -center.x * scale;
-    clone.position.z = -center.z * scale;
-    clone.position.y = -box.min.y * scale;
-    clone.rotation.y = (item.rotation * Math.PI) / 180;
-
-    clone.traverse((child) => {
-      if (child instanceof THREE.Mesh) {
-        child.castShadow = true;
-        child.receiveShadow = true;
-      }
-    });
-
-    return clone;
-  }, [obj, item.rotation, definition]);
-
-  return <primitive object={clonedObj} />;
-}
-
-// Medium detail LOD level - simplified geometry with fewer features
-function MediumDetailModel({ item, definition }: { item: FurnitureItem; definition: ReturnType<typeof getFurnitureDefinition> }) {
-  if (!definition) return null;
-
-  const width = item.rotation % 180 === 0 ? definition.width : definition.height;
-  const depth = item.rotation % 180 === 0 ? definition.height : definition.width;
-  const height = definition.modelHeight;
-
-  return (
-    <group rotation-y={(item.rotation * Math.PI) / 180}>
-      {/* Main body with simplified geometry */}
-      <mesh position={[0, height / 2, 0]} castShadow receiveShadow>
-        <boxGeometry args={[width * 0.95, height, depth * 0.95]} />
-        <meshStandardMaterial color={definition.color} />
-      </mesh>
-
-      {/* Only add essential features for medium detail */}
-      {(item.type === 'bed-single' || item.type === 'bed-double') ? (
-        <mesh position={[0, height + 0.1, -depth / 2 + 0.4]} castShadow>
-          <boxGeometry args={[width * 0.7, 0.15, 0.6]} />
-          <meshStandardMaterial color="#FFFFFF" />
-        </mesh>
-      ) : null}
-    </group>
-  );
-}
-
-// Low detail LOD level - simple box only
-function LowDetailModel({ item, definition }: { item: FurnitureItem; definition: ReturnType<typeof getFurnitureDefinition> }) {
-  if (!definition) return null;
-
-  const width = item.rotation % 180 === 0 ? definition.width : definition.height;
-  const depth = item.rotation % 180 === 0 ? definition.height : definition.width;
-  const height = definition.modelHeight;
-
-  return (
-    <mesh position={[0, height / 2, 0]} castShadow receiveShadow>
-      <boxGeometry args={[width, height, depth]} />
-      <meshStandardMaterial color={definition.color} />
-    </mesh>
-  );
-}
-
-// LOD wrapper component with distance-based level switching
-function LODModel({ item, definition }: { item: FurnitureItem; definition: ReturnType<typeof getFurnitureDefinition> }) {
+function LODModel({
+  item,
+  definition,
+}: {
+  item: FurnitureItem;
+  definition: ReturnType<typeof getFurnitureDefinition>;
+}) {
   if (!definition) return null;
 
   const groupRef = useRef<THREE.Group>(null);
@@ -129,60 +48,68 @@ function LODModel({ item, definition }: { item: FurnitureItem; definition: Retur
 
   return (
     <group ref={groupRef}>
-      {lodLevel === 0 && (
-        <>
-          {definition.modelPath ? (
-            <Suspense fallback={<LoadingFallback item={item} definition={definition} />}>
-              <OBJModel item={item} definition={definition} />
-            </Suspense>
-          ) : (
-            <PrimitiveModel item={item} definition={definition} />
-          )}
-        </>
-      )}
-      {lodLevel === 1 && <MediumDetailModel item={item} definition={definition} />}
-      {lodLevel === 2 && <LowDetailModel item={item} definition={definition} />}
+      {/* For Lego Mode we force PrimitiveModel (Lego Brick style) to ignore OBJs */}
+      <PrimitiveModel item={item} definition={definition} />
     </group>
   );
 }
 
 // Fallback primitive for items without OBJ models
-function PrimitiveModel({ item, definition }: { item: FurnitureItem; definition: ReturnType<typeof getFurnitureDefinition> }) {
+function PrimitiveModel({
+  item,
+  definition,
+}: {
+  item: FurnitureItem;
+  definition: ReturnType<typeof getFurnitureDefinition>;
+}) {
   if (!definition) return null;
 
-  const width = item.rotation % 180 === 0 ? definition.width : definition.height;
-  const depth = item.rotation % 180 === 0 ? definition.height : definition.width;
+  const width =
+    item.rotation % 180 === 0 ? definition.width : definition.height;
+  const depth =
+    item.rotation % 180 === 0 ? definition.height : definition.width;
   const height = definition.modelHeight;
 
   return (
     <group>
-      <mesh position={[0, height / 2, 0]} castShadow receiveShadow>
-        <boxGeometry args={[width * 0.95, height, depth * 0.95]} />
-        <meshStandardMaterial color={definition.color} />
-      </mesh>
+      {/* Main body using LegoBrick */}
+      <LegoBrick
+        width={width}
+        height={height}
+        depth={depth}
+        color={definition.color}
+        position={[0, 0, 0]}
+      />
 
-      {item.type === 'bed-single' || item.type === 'bed-double' ? (
-        <mesh position={[0, height + 0.1, -depth / 2 + 0.4]} castShadow>
-          <boxGeometry args={[width * 0.7, 0.15, 0.6]} />
-          <meshStandardMaterial color="#FFFFFF" />
-        </mesh>
+      {item.type === "bed-single" || item.type === "bed-double" ? (
+        // Pillow represented as white bricks
+        <LegoBrick
+          width={width * 0.7}
+          height={0.2}
+          depth={0.6}
+          color="#FFFFFF"
+          position={[0, height, -depth / 2 + 0.4]}
+          hasStuds={false}
+        />
       ) : null}
 
-      {item.type === 'stove' ? (
-        <>
-          <mesh position={[-0.3, height + 0.02, -0.3]} castShadow>
-            <cylinderGeometry args={[0.2, 0.2, 0.02, 16]} />
+      {item.type === "stove" ? (
+        // Burners
+        <group position={[0, height, 0]}>
+          <mesh position={[-0.3, 0.05, -0.3]}>
+            <cylinderGeometry args={[0.2, 0.2, 0.05, 16]} />
             <meshStandardMaterial color="#1a1a1a" />
           </mesh>
-          <mesh position={[0.3, height + 0.02, -0.3]} castShadow>
-            <cylinderGeometry args={[0.2, 0.2, 0.02, 16]} />
+          <mesh position={[0.3, 0.05, -0.3]}>
+            <cylinderGeometry args={[0.2, 0.2, 0.05, 16]} />
             <meshStandardMaterial color="#1a1a1a" />
           </mesh>
-        </>
+        </group>
       ) : null}
 
-      {item.type === 'fridge' ? (
-        <mesh position={[width / 2 - 0.05, height * 0.6, 0]} castShadow>
+      {item.type === "fridge" ? (
+        // Handle
+        <mesh position={[width / 2 - 0.05, height * 0.6, 0]}>
           <boxGeometry args={[0.05, 0.4, 0.08]} />
           <meshStandardMaterial color="#888888" />
         </mesh>
@@ -192,11 +119,19 @@ function PrimitiveModel({ item, definition }: { item: FurnitureItem; definition:
 }
 
 // Loading fallback with enhanced visual feedback
-function LoadingFallback({ item, definition }: { item: FurnitureItem; definition: ReturnType<typeof getFurnitureDefinition> }) {
+function LoadingFallback({
+  item,
+  definition,
+}: {
+  item: FurnitureItem;
+  definition: ReturnType<typeof getFurnitureDefinition>;
+}) {
   if (!definition) return null;
 
-  const width = item.rotation % 180 === 0 ? definition.width : definition.height;
-  const depth = item.rotation % 180 === 0 ? definition.height : definition.width;
+  const width =
+    item.rotation % 180 === 0 ? definition.width : definition.height;
+  const depth =
+    item.rotation % 180 === 0 ? definition.height : definition.width;
   const height = definition.modelHeight;
 
   // Create a more visible loading indicator with wireframe effect
@@ -214,7 +149,11 @@ function LoadingFallback({ item, definition }: { item: FurnitureItem; definition
 
       {/* Wireframe outline for visibility */}
       <lineSegments position={[0, height / 2, 0]}>
-        <edgesGeometry args={[new THREE.BoxGeometry(width * 0.85, height + 0.05, depth * 0.85)]} />
+        <edgesGeometry
+          args={[
+            new THREE.BoxGeometry(width * 0.85, height + 0.05, depth * 0.85),
+          ]}
+        />
         <lineBasicMaterial color={definition.color} transparent opacity={0.6} />
       </lineSegments>
 
@@ -234,10 +173,20 @@ function LoadingFallback({ item, definition }: { item: FurnitureItem; definition
 }
 
 // Selection outline
-function SelectionOutline({ width, depth, height }: { width: number; depth: number; height: number }) {
+function SelectionOutline({
+  width,
+  depth,
+  height,
+}: {
+  width: number;
+  depth: number;
+  height: number;
+}) {
   return (
     <lineSegments position={[0, height / 2, 0]}>
-      <edgesGeometry args={[new THREE.BoxGeometry(width + 0.1, height + 0.1, depth + 0.1)]} />
+      <edgesGeometry
+        args={[new THREE.BoxGeometry(width + 0.1, height + 0.1, depth + 0.1)]}
+      />
       <lineBasicMaterial color={colors.primary} linewidth={2} />
     </lineSegments>
   );
@@ -245,23 +194,39 @@ function SelectionOutline({ width, depth, height }: { width: number; depth: numb
 
 export function Furniture3D({ item }: Furniture3DProps) {
   const definition = getFurnitureDefinition(item.type);
-  const { selectedFurnitureId, selectFurniture, startDragging, stopDragging, isDragging } = useSelectionStore();
+  const {
+    selectedFurnitureId,
+    selectFurniture,
+    startDragging,
+    stopDragging,
+    isDragging,
+  } = useSelectionStore();
   const { currentTool } = useToolStore();
-  const { updateFurniture, removeFurniture, gridWidth, gridHeight } = useDesignStore();
+  const { updateFurniture, removeFurniture, gridWidth, gridHeight } =
+    useDesignStore();
 
   const groupRef = useRef<THREE.Group>(null);
   const isSelected = selectedFurnitureId === item.id;
 
+  // Particle effects state
+  // const [showPlacementParticles, setShowPlacementParticles] = useState(false);
+  // const [particlePosition, setParticlePosition] = useState<
+  //   [number, number, number]
+  // >([0, 0, 0]);
+  const wasDraggingRef = useRef(false);
+
   if (!definition) return null;
 
-  const width = item.rotation % 180 === 0 ? definition.width : definition.height;
-  const depth = item.rotation % 180 === 0 ? definition.height : definition.width;
+  const width =
+    item.rotation % 180 === 0 ? definition.width : definition.height;
+  const depth =
+    item.rotation % 180 === 0 ? definition.height : definition.width;
   const height = definition.modelHeight;
 
   const handlePointerDown = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
 
-    if (currentTool === 'select' || currentTool === 'furniture') {
+    if (currentTool === "select" || currentTool === "furniture") {
       selectFurniture(item.id);
 
       // Calculate offset from item center to click point
@@ -271,7 +236,12 @@ export function Furniture3D({ item }: Furniture3DProps) {
       const offsetZ = e.point.z - itemCenterZ;
 
       startDragging(offsetX, offsetZ);
-    } else if (currentTool === 'erase') {
+      wasDraggingRef.current = false;
+    } else if (currentTool === "erase") {
+      // Show particles on removal
+      // setParticlePosition([item.x + width / 2, 0.5, item.y + depth / 2]);
+      // setShowPlacementParticles(true);
+      // setTimeout(() => setShowPlacementParticles(false), 100);
       removeFurniture(item.id);
     }
   };
@@ -303,7 +273,7 @@ export function Furniture3D({ item }: Furniture3DProps) {
   // Double-click to rotate
   const handleDoubleClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
-    if (currentTool === 'select' || currentTool === 'furniture') {
+    if (currentTool === "select" || currentTool === "furniture") {
       const newRotation = (item.rotation + 90) % 360;
       updateFurniture(item.id, { rotation: newRotation });
     }
@@ -320,10 +290,14 @@ export function Furniture3D({ item }: Furniture3DProps) {
       onDoubleClick={handleDoubleClick}
     >
       {/* Selection outline */}
-      {isSelected && <SelectionOutline width={width} depth={depth} height={height} />}
+      {isSelected && (
+        <SelectionOutline width={width} depth={depth} height={height} />
+      )}
 
       {/* Model with LOD support */}
-      <Suspense fallback={<LoadingFallback item={item} definition={definition} />}>
+      <Suspense
+        fallback={<LoadingFallback item={item} definition={definition} />}
+      >
         <LODModel item={item} definition={definition} />
       </Suspense>
 

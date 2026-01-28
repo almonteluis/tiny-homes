@@ -1,4 +1,10 @@
-import { LevelDefinition } from '../stores/xpStore';
+export interface LevelDefinition {
+  level: number;
+  title: string;
+  xpRequired: number;
+  badgeIcon: string;
+  color: string;
+}
 
 export const LEVEL_DEFINITIONS: LevelDefinition[] = [
   {

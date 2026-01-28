@@ -33,6 +33,11 @@ interface ToolButtonProps {
   showIndicator?: React.ReactNode;
 }
 
+interface ToolbarProps {
+  onQuickSave?: () => void;
+  lastSaveStatus?: "idle" | "saving" | "saved";
+}
+
 function ToolButton({
   icon,
   label,
@@ -82,7 +87,7 @@ function ToolButton({
   );
 }
 
-export function Toolbar() {
+export function Toolbar({ onQuickSave, lastSaveStatus = "idle" }: ToolbarProps) {
   const { currentTool, setTool, roomColorIndex } = useToolStore();
   const { undo, redo, canUndo, canRedo } = useHistoryStore();
   const { pauseGame, onboardingStep } = useGameStateStore();
@@ -244,10 +249,22 @@ export function Toolbar() {
 
             <div className="flex gap-1">
               <button
-                className="flex-1 h-7 sm:h-8 flex items-center justify-center text-primary/70 hover:bg-[#2D5A3D]/10 hover:text-primary transition-all duration-150 rounded-sm border border-[#E8E4DA]/40 hover:border-[#2D5A3D]/30"
+                onClick={onQuickSave}
+                className={`
+                  flex-1 h-7 sm:h-8 flex items-center justify-center transition-all duration-150 rounded-sm border
+                  ${lastSaveStatus === "saved"
+                    ? "text-[#2D5A3D] bg-[#2D5A3D]/10 border-[#2D5A3D]/30"
+                    : "text-primary/70 hover:bg-[#2D5A3D]/10 hover:text-primary border-[#E8E4DA]/40 hover:border-[#2D5A3D]/30"
+                  }
+                `}
                 aria-label="Save design"
+                title="Quick save (Ctrl+S)"
               >
-                <Save size={12} strokeWidth={2} />
+                {lastSaveStatus === "saved" ? (
+                  <span className="text-[8px] font-bold">✓</span>
+                ) : (
+                  <Save size={12} strokeWidth={2} />
+                )}
               </button>
 
               <button

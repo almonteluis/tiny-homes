@@ -12,6 +12,7 @@ import {
   MoreHorizontal,
   Undo2,
   Redo2,
+  Save,
 } from "lucide-react";
 import { useToolStore } from "../../stores/toolStore";
 import { useHistoryStore } from "../../stores/historyStore";
@@ -83,7 +84,12 @@ const MobileToolButton = memo(function MobileToolButton({
   );
 });
 
-export const MobileToolbar = memo(function MobileToolbar() {
+interface MobileToolbarProps {
+  onQuickSave?: () => void;
+  lastSaveStatus?: "idle" | "saving" | "saved";
+}
+
+export const MobileToolbar = memo(function MobileToolbar({ onQuickSave, lastSaveStatus = "idle" }: MobileToolbarProps) {
   const { currentTool, setTool, roomColorIndex } = useToolStore();
   const { undo, redo, canUndo, canRedo } = useHistoryStore();
   const [isExpanded, setIsExpanded] = useState(false);
@@ -242,6 +248,27 @@ export const MobileToolbar = memo(function MobileToolbar() {
                 <Redo2 size={18} />
               </button>
             </div>
+
+            {/* Save button */}
+            {onQuickSave && (
+              <button
+                onClick={() => { onQuickSave(); triggerHaptic('medium'); }}
+                aria-label="Quick save"
+                className={`
+                  p-2 sm:p-2.5 rounded-xl transition-all duration-150
+                  ${lastSaveStatus === "saved"
+                    ? "text-accent bg-accent/10"
+                    : "text-primary/70 active:bg-primary/10 active:scale-95"
+                  }
+                `}
+              >
+                {lastSaveStatus === "saved" ? (
+                  <span className="text-sm font-bold">✓</span>
+                ) : (
+                  <Save size={18} strokeWidth={2} />
+                )}
+              </button>
+            )}
 
             {/* Primary tools with improved spacing */}
             <div className="flex gap-1 flex-1 justify-center">

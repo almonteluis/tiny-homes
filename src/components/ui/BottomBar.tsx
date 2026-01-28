@@ -25,6 +25,8 @@ interface BottomBarProps {
   onOpenMathChallenge: () => void;
   onOpenSaveLoad?: () => void;
   onOpenAchievements?: () => void;
+  onQuickSave?: () => void;
+  lastSaveStatus?: "idle" | "saving" | "saved";
 }
 
 // Individual action button with refined styling
@@ -87,6 +89,8 @@ export function BottomBar({
   onOpenMathChallenge,
   onOpenSaveLoad,
   onOpenAchievements,
+  onQuickSave,
+  lastSaveStatus = "idle",
 }: BottomBarProps) {
   const { rooms, houseType, cells, furniture, doors, windows } =
     useDesignStore();
@@ -175,14 +179,18 @@ export function BottomBar({
 
           {onOpenSaveLoad && (
             <ActionButton
-              icon={Save}
-              label={null}
+              icon={lastSaveStatus === "saved" ? Trophy : Save}
+              label={lastSaveStatus === "saved" ? "Saved!" : null}
               onClick={() => {
-                onOpenSaveLoad();
+                if (onQuickSave) {
+                  onQuickSave();
+                } else {
+                  onOpenSaveLoad();
+                }
                 triggerHaptic("light");
               }}
               showTooltip
-              tooltipText="Save / Load"
+              tooltipText={onQuickSave ? "Quick save (Ctrl+S)" : "Save / Load"}
             />
           )}
 

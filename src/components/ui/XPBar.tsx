@@ -96,13 +96,6 @@ export const XPBar = memo(function XPBar({
   const currentLevelDef = PROGRESSION_CONFIG.levels[currentIdx];
   const nextLevelDef = PROGRESSION_CONFIG.levels[currentIdx + 1];
 
-  // Helper function to trigger XP gain
-  const triggerXP = (amount: number, source: string) => {
-    window.dispatchEvent(
-      new CustomEvent("xp-gain", { detail: { amount, source } }),
-    );
-  };
-
   if (compact) {
     return (
       <div className={`flex items-center gap-2 ${className}`}>

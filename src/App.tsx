@@ -26,7 +26,10 @@ import { MobileToolbar } from "./components/ui/MobileToolbar";
 import { Agentation } from "agentation";
 import { DailyChallengeModal } from "./components/ui/DailyChallengeModal";
 import { useStreakStore } from "./stores/streakStore";
+import { useDesignStore } from "./stores/designStore";
 import { useXPActions } from "./hooks/useXPActions";
+import { useStreak } from "./hooks/useStreak";
+import { useChallengeVerification } from "./hooks/useChallengeVerification";
 
 // Transition variants for consistent animations
 const transitionVariants = {
@@ -180,10 +183,11 @@ function TemplateScreen({
     </motion.div>
   );
 }
-
+import { ActionFeedbackToast } from "./components/ui/ActionFeedbackToast";
 import { AchievementToast } from "./components/ui/AchievementToast";
 import { AchievementPanel } from "./components/ui/AchievementPanel";
 import { useAchievementStore } from "./stores/achievementStore";
+import { useChallengeToastStore } from "./stores/challengeToastStore";
 
 // Canvas Screen
 function CanvasScreen() {
@@ -196,6 +200,7 @@ function CanvasScreen() {
   >("idle");
 
   const { notification, clearNotification } = useAchievementStore();
+  const { toast: challengeToast, clearToast: clearChallengeToast } = useChallengeToastStore();
   const { awardDailyChallenge } = useXPActions();
 
   const handleQuestionCreated = () => {
@@ -215,17 +220,29 @@ function CanvasScreen() {
     // Future work: Add listeners for other types.
   };
 
-  useKeyboardShortcuts();
+  const { verifyAction } = useChallengeVerification();
 
-  useAutoSave({
+  const handleSaveSuccess = () => {
+    setLastSaveStatus("saved");
+    setTimeout(() => setLastSaveStatus("idle"), 2000);
+
+    // Verify challenge (toasts now handled in useChallengeVerification)
+    // 1. Check Save Plan Challenge
+    verifyAction("SAVE_PLAN");
+
+    // 2. Check Brick Placement Challenge (Stateless check of current cell count)
+    const state = useDesignStore.getState();
+    const brickCount = state.cells.size; // Simple count of all placed items/cells
+
+    verifyAction("BRICK_PLACEMENT", brickCount, true); // absolute count
+  };
+
+  const { performAutoSave } = useAutoSave({
     enabled: true,
-    onSave: (success) => {
-      if (success) {
-        setLastSaveStatus("saved");
-        setTimeout(() => setLastSaveStatus("idle"), 2000);
-      }
-    },
+    onSave: handleSaveSuccess,
   });
+
+  useKeyboardShortcuts(performAutoSave);
 
   return (
     <motion.div
@@ -243,11 +260,11 @@ function CanvasScreen() {
       <BudgetCard />
 
       <nav className="hidden lg:block" aria-label="Design tools">
-        <Toolbar />
+        <Toolbar onQuickSave={performAutoSave} lastSaveStatus={lastSaveStatus} />
       </nav>
 
       <div className="lg:hidden">
-        <MobileToolbar />
+        <MobileToolbar onQuickSave={performAutoSave} lastSaveStatus={lastSaveStatus} />
       </div>
 
       <ControlsHint />
@@ -256,6 +273,8 @@ function CanvasScreen() {
         onOpenMathChallenge={() => setIsMathChallengeOpen(true)}
         onOpenSaveLoad={() => setIsSaveLoadOpen(true)}
         onOpenAchievements={() => setIsAchievementPanelOpen(true)}
+        onQuickSave={performAutoSave}
+        lastSaveStatus={lastSaveStatus}
       />
 
       <PauseOverlay />
@@ -278,21 +297,34 @@ function CanvasScreen() {
       {notification && (
         <AchievementToast badge={notification} onClose={clearNotification} />
       )}
+      {challengeToast && (
+        <ActionFeedbackToast
+          message={challengeToast.message}
+          subMessage={challengeToast.subMessage}
+          type={challengeToast.type}
+          onClose={clearChallengeToast}
+        />
+      )}
 
       <OnboardingOverlay />
       <Agentation />
-      <DailyChallengeModal onAccept={handleChallengeAccept} />
 
       <AchievementPanel
         isOpen={isAchievementPanelOpen}
         onClose={() => setIsAchievementPanelOpen(false)}
       />
+
+      {/* Daily Challenge Modal - shown on design screen */}
+      <DailyChallengeModal onAccept={handleChallengeAccept} />
     </motion.div>
   );
 }
 
 function App() {
   const { gameState } = useGameStateStore();
+
+  // Initialize streak system
+  useStreak();
 
   // Local state for tracking current selection step
   const [pendingHouseType, setPendingHouseType] = useState<HouseType | null>(

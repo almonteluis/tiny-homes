@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Trophy, Lock, Sparkles } from "lucide-react";
 import { motion } from "framer-motion";
 import { useAchievementStore } from "../../stores/achievementStore";
@@ -20,7 +19,6 @@ export function AchievementBadgeDisplay({
   const { currentLevelId, totalXP } = useXPStore();
 
   const unlockedBadges = badges.filter((a) => a.unlocked);
-  const lockedBadges = badges.filter((a) => !a.unlocked);
   const displayBadges = compact
     ? unlockedBadges.slice(0, maxDisplay)
     : badges.slice(0, maxDisplay);

@@ -6,7 +6,6 @@ import type { Tool } from '../types';
 
 const toolShortcuts: Record<string, Tool> = {
   'v': 'select',
-  's': 'select',
   'w': 'wall',
   'e': 'erase',
   'f': 'fill',
@@ -16,7 +15,7 @@ const toolShortcuts: Record<string, Tool> = {
   't': 'label',
 };
 
-export function useKeyboardShortcuts() {
+export function useKeyboardShortcuts(performAutoSave?: () => void) {
   const { undo, redo } = useHistoryStore();
   const { setTool } = useToolStore();
   const { gameState, pauseGame, resumeGame } = useGameStateStore();
@@ -25,6 +24,14 @@ export function useKeyboardShortcuts() {
     const handleKeyDown = (e: KeyboardEvent) => {
       // Don't trigger shortcuts when typing in inputs
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+        return;
+      }
+
+      // Special handling for Ctrl+S - prevent browser's native save dialog
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        e.stopPropagation();
+        performAutoSave?.();
         return;
       }
 
@@ -61,7 +68,7 @@ export function useKeyboardShortcuts() {
       }
     };
 
-    window.addEventListener('keydown', handleKeyDown, { passive: true });
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [undo, redo, setTool, gameState, pauseGame, resumeGame]);
+    window.addEventListener('keydown', handleKeyDown, { passive: false, capture: true });
+    return () => window.removeEventListener('keydown', handleKeyDown, { capture: true });
+  }, [undo, redo, setTool, gameState, pauseGame, resumeGame, performAutoSave]);
 }

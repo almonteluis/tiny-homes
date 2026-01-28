@@ -1,6 +1,6 @@
 import { useState, useEffect, memo } from "react";
 import { Flame, X, Sparkles, Calendar, CheckCircle2 } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { useStreakStore } from "../../stores/streakStore";
 
 interface DailyChallengeModalProps {
@@ -20,22 +20,44 @@ export const DailyChallengeModal = memo(function DailyChallengeModal({
   onAccept,
   onDismiss,
 }: DailyChallengeModalProps) {
-  const { dailyChallenge, completeDailyChallenge, currentStreak } =
-    useStreakStore();
+  const { dailyChallenge, currentStreak } = useStreakStore();
   const [isOpen, setIsOpen] = useState(false);
   const [hasShownToday, setHasShownToday] = useState(false);
 
   // Check if we should show the modal
   useEffect(() => {
-    if (!dailyChallenge || hasShownToday) return;
+    console.log("[DailyChallengeModal] useEffect running", { dailyChallenge: !!dailyChallenge, isOpen });
 
     const today = new Date().toISOString().split("T")[0];
     const lastShown = localStorage.getItem("tiny-homes-daily-challenge-shown");
 
-    if (lastShown !== today && !dailyChallenge.isCompleted) {
+    // Debug logging
+    console.log("[DailyChallengeModal] Check:", {
+      dailyChallenge,
+      hasShownToday,
+      lastShown,
+      today,
+      shouldShow: dailyChallenge && !hasShownToday && lastShown !== today && !dailyChallenge.isCompleted,
+    });
+
+    // Only proceed if we have a challenge
+    if (!dailyChallenge) return;
+
+    if (!hasShownToday && lastShown !== today && !dailyChallenge.isCompleted) {
+      console.log("[DailyChallengeModal] Setting timeout to open modal");
       // Small delay for dramatic effect
-      const timer = setTimeout(() => setIsOpen(true), 500);
+      const timer = setTimeout(() => {
+        console.log("[DailyChallengeModal] Timeout fired, setting isOpen to true");
+        setIsOpen(true);
+      }, 500);
       return () => clearTimeout(timer);
+    } else {
+      console.log("[DailyChallengeModal] Modal NOT showing because:", {
+        hasShownToday,
+        lastShown,
+        isCompleted: dailyChallenge.isCompleted,
+        condition: !hasShownToday && lastShown !== today && !dailyChallenge.isCompleted,
+      });
     }
   }, [dailyChallenge, hasShownToday]);
 
@@ -59,6 +81,9 @@ export const DailyChallengeModal = memo(function DailyChallengeModal({
 
   if (!dailyChallenge) return null;
 
+  // Debug: Log when component renders with isOpen state
+  console.log("[DailyChallengeModal] Render:", { isOpen, dailyChallenge: dailyChallenge.title });
+
   const challengeTypeColors: Record<string, string> = {
     BUDGET_SAVING: "from-amber-500 to-orange-600",
     MATH_QUIZ: "from-blue-500 to-indigo-600",
@@ -76,8 +101,12 @@ export const DailyChallengeModal = memo(function DailyChallengeModal({
     challengeTypeColors["constraint"] ||
     "from-gray-500 to-slate-600";
 
+  // TEMP: Debug - render without AnimatePresence
+  console.log("[DailyChallengeModal] Returning JSX, isOpen:", isOpen);
+
   return (
-    <AnimatePresence>
+    <>
+      {/* TEMP: Debug - render without AnimatePresence to test */}
       {isOpen && (
         <>
           {/* Backdrop */}
@@ -249,6 +278,6 @@ export const DailyChallengeModal = memo(function DailyChallengeModal({
           </div>
         </>
       )}
-    </AnimatePresence>
+    </>
   );
 });

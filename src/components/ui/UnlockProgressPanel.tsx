@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import { Lock, TrendingUp, Award, Flame, Home } from 'lucide-react';
+import { Lock, TrendingUp, Award, Flame, Home, Sparkles, Target } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { useXPStore } from '../../stores/xpStore';
 import { useStreakStore } from '../../stores/streakStore';
 import { useUnlockStore } from '../../stores/unlockStore';
@@ -18,6 +19,15 @@ const requirementLabels: Record<UnlockRequirementType, string> = {
   achievement: 'Achievement',
   streak: 'Day Streak',
   'total-designs': 'Designs Created',
+};
+
+// Persuasive messaging based on progress
+const getProgressMessage = (percentage: number, current: number, required: number): string => {
+  if (percentage >= 100) return 'Unlocked!';
+  if (percentage >= 75) return `Almost there! Just ${required - current} more!`;
+  if (percentage >= 50) return `Halfway there! Keep going!`;
+  if (percentage >= 25) return `Making progress! ${required - current} to go!`;
+  return `Start your journey! ${required - current} needed`;
 };
 
 interface UnlockProgressPanelProps {
@@ -43,85 +53,200 @@ export function UnlockProgressPanel({ className = '' }: UnlockProgressPanelProps
   }
 
   const { current, required, percentage, isUnlocked } = progress;
+  const progressMessage = getProgressMessage(percentage, current, required);
 
   return (
-    <div className={`bg-surface/95 backdrop-blur-md rounded-2xl shadow-xl border border-white/50 ${className}`}>
+    <div
+      className={`
+        relative overflow-hidden
+        bg-surface/95 backdrop-blur-md
+        border-2 ${isUnlocked ? 'border-accent/40' : 'border-white/40'}
+        rounded-[2rem] shadow-xl
+        transition-all duration-300
+        ${isUnlocked ? 'animate-pulse-soft' : ''}
+        ${className}
+      `}
+    >
+      {/* Background gradient decoration */}
+      <div
+        className="absolute top-0 right-0 w-32 h-32 opacity-10 rounded-full blur-3xl"
+        style={{ backgroundColor: isUnlocked ? '#C67B4E' : '#2D5A3D' }}
+      />
+
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-white/20">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-primary/20 flex items-center justify-center text-primary">
-            <Lock size={18} />
+      <div className="relative flex items-center justify-between px-5 py-4 border-b border-white/20">
+        <div className="flex items-center gap-3">
+          <div
+            className={`
+              w-10 h-10 rounded-xl flex items-center justify-center shadow-sm
+              ${isUnlocked ? 'bg-accent/20' : 'bg-primary/20'}
+            `}
+          >
+            {isUnlocked ? (
+              <Sparkles size={20} className="text-accent" />
+            ) : (
+              <Lock size={20} className="text-primary" />
+            )}
           </div>
           <div>
-            <h3 className="font-semibold text-sm text-primary">Next Unlock</h3>
-            <p className="text-[10px] text-gray-500">Progress toward new items</p>
+            <h3 className="font-display font-semibold text-primary">
+              {isUnlocked ? 'New Unlocks Available!' : 'Next Unlock'}
+            </h3>
+            <p className="text-[10px] text-text-muted">
+              {isUnlocked ? 'You earned new items!' : 'Progress toward new content'}
+            </p>
           </div>
         </div>
         <div
-          className={`px-2 py-1 rounded-md text-xs font-medium ${
-            isUnlocked
-              ? 'bg-accent/20 text-accent'
-              : 'bg-gray-100 text-gray-500'
-          }`}
+          className={`
+            px-3 py-1.5 rounded-xl text-sm font-bold tabular-nums shadow-sm transition-all duration-300
+            ${isUnlocked
+              ? 'bg-accent text-white'
+              : 'bg-primary/10 text-text-muted'
+            }
+          `}
         >
           {isUnlocked ? 'Unlocked!' : `${current}/${required}`}
         </div>
       </div>
 
       {/* Content */}
-      <div className="p-4">
-        {/* Progress bar */}
-        <div className="mb-3">
-          <div className="flex items-center justify-between mb-1.5">
-            <span className="text-xs font-medium text-gray-700 flex items-center gap-1.5">
+      <div className="relative p-5">
+        {/* Progress bar with milestone markers */}
+        <div className="mb-4">
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center gap-2">
               {requirementIcons[nextUnlock.requirement.type]}
-              {requirementLabels[nextUnlock.requirement.type]} {required}
+              <span className="text-sm font-semibold text-primary">
+                {requirementLabels[nextUnlock.requirement.type]} {required}
+              </span>
+            </div>
+            <span className={`text-sm font-bold tabular-nums ${isUnlocked ? 'text-accent' : 'text-text-muted/60'}`}>
+              {Math.round(percentage)}%
             </span>
-            <span className="text-xs text-gray-500">{Math.round(percentage)}%</span>
           </div>
-          <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
+
+          {/* Progress bar */}
+          <div className="relative h-3 bg-primary/10 rounded-full overflow-hidden shadow-inner">
+            {/* Grid pattern */}
+            <div className="absolute inset-0 flex">
+              {[...Array(10)].map((_, i) => (
+                <div key={i} className="flex-1 border-r border-primary/5" />
+              ))}
+            </div>
+
+            {/* Animated fill */}
             <div
-              className={`h-full rounded-full transition-all duration-500 ease-out ${
-                isUnlocked
-                  ? 'bg-gradient-to-r from-accent to-primary'
-                  : 'bg-gradient-to-r from-primary/60 to-primary'
-              }`}
+              className={`
+                h-full rounded-full transition-all duration-500 ease-out relative overflow-hidden
+                ${isUnlocked
+                  ? 'bg-gradient-to-r from-accent to-accent/80'
+                  : 'bg-gradient-to-r from-primary to-primary/60'
+                }
+              `}
               style={{ width: `${percentage}%` }}
-            />
+            >
+              {/* Shimmer effect */}
+              <div className="absolute inset-0 animate-shimmer bg-gradient-to-r from-transparent via-white/20 to-transparent" />
+
+              {/* Leading dot */}
+              {!isUnlocked && (
+                <div className="absolute right-0 top-1/2 -translate-y-1/2 w-2 h-2 bg-white rounded-full shadow-md" />
+              )}
+            </div>
           </div>
+
+          {/* Progress message */}
+          <p className="text-xs text-text-muted/60 mt-2 text-center">
+            {progressMessage}
+          </p>
         </div>
 
-        {/* Unlock preview */}
-        <div className="bg-white/50 rounded-xl p-3 border border-white/50">
-          <div className="flex items-center gap-3">
+        {/* Unlock preview card */}
+        <div
+          className={`
+            relative overflow-hidden rounded-2xl border-2 p-4
+            transition-all duration-300
+            ${isUnlocked
+              ? 'bg-gradient-to-br from-accent/10 to-accent/5 border-accent/30'
+              : 'bg-white/50 border-white/50'
+            }
+          `}
+        >
+          {/* Background glow for unlocked */}
+          {isUnlocked && (
+            <div className="absolute top-0 right-0 w-24 h-24 bg-accent/20 rounded-full blur-2xl" />
+          )}
+
+          <div className="relative flex items-center gap-4">
             {/* Icon */}
             <div
-              className={`w-12 h-12 rounded-xl flex items-center justify-center text-2xl ${
-                isUnlocked
+              className={`
+                w-16 h-16 rounded-2xl flex items-center justify-center text-3xl shadow-lg transition-all duration-300
+                ${isUnlocked
                   ? 'bg-accent/20 text-accent'
-                  : 'bg-gray-200 text-gray-400 grayscale'
-              }`}
+                  : 'bg-primary/10 text-text-muted grayscale'
+                }
+              `}
             >
               {nextUnlock.icon}
             </div>
 
             {/* Details */}
             <div className="flex-1 min-w-0">
-              <p className="font-semibold text-sm text-gray-800 truncate">{nextUnlock.name}</p>
-              <p className="text-xs text-gray-500 line-clamp-1">{nextUnlock.description}</p>
+              <p className="font-display font-bold text-primary truncate text-lg">
+                {nextUnlock.name}
+              </p>
+              <p className="text-sm text-text-muted line-clamp-1">
+                {nextUnlock.description}
+              </p>
             </div>
 
-            {/* Lock indicator */}
-            {isUnlocked ? (
-              <div className="w-8 h-8 rounded-full bg-accent/20 flex items-center justify-center text-accent">
-                <Award size={16} />
-              </div>
-            ) : (
-              <div className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-gray-400">
-                <Lock size={16} />
-              </div>
-            )}
+            {/* Status indicator */}
+            <div
+              className={`
+                w-12 h-12 rounded-xl flex items-center justify-center shadow-md transition-all duration-300
+                ${isUnlocked
+                  ? 'bg-accent text-white'
+                  : 'bg-primary/10 text-text-muted'
+                }
+              `}
+            >
+              {isUnlocked ? (
+                <Award size={24} />
+              ) : (
+                <Lock size={24} />
+              )}
+            </div>
           </div>
+
+          {/* Unlock action for unlocked state */}
+          {isUnlocked && (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="relative mt-4 pt-4 border-t border-accent/20"
+            >
+              <div className="flex items-center gap-2 px-3 py-2 bg-accent/10 rounded-xl border border-accent/20">
+                <Sparkles size={16} className="text-accent" />
+                <p className="text-xs text-accent font-medium">
+                  New furniture items are now available!
+                </p>
+              </div>
+            </motion.div>
+          )}
+
+          {/* Progress reminder for locked state */}
+          {!isUnlocked && percentage < 100 && (
+            <div className="relative mt-4 pt-4 border-t border-primary/10">
+              <div className="flex items-center gap-2 text-xs text-text-muted/60">
+                <Target size={14} className="text-primary/40" />
+                <span>
+                  Complete {required - current} more {nextUnlock.requirement.type === 'total-designs' ? 'designs' : nextUnlock.requirement.type}
+                </span>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -154,22 +279,40 @@ export function UnlockProgressCompact({ className = '' }: UnlockProgressCompactP
   const { percentage, isUnlocked } = progress;
 
   return (
-    <div className={`bg-white/80 backdrop-blur-sm rounded-xl p-3 border border-white/50 ${className}`}>
-      <div className="flex items-center gap-2 mb-2">
-        <span className="text-lg">{nextUnlock.icon}</span>
+    <div
+      className={`
+        bg-white/80 backdrop-blur-sm rounded-2xl p-3.5 border-2 transition-all duration-300
+        ${isUnlocked ? 'border-accent/40 shadow-lg' : 'border-white/40 shadow-sm'}
+        ${className}
+      `}
+    >
+      <div className="flex items-center gap-3 mb-2">
+        <span
+          className={`
+            text-xl transition-all duration-300
+            ${isUnlocked ? '' : 'opacity-50'}
+          `}
+        >
+          {nextUnlock.icon}
+        </span>
         <div className="flex-1 min-w-0">
-          <p className="text-xs font-medium text-gray-700 truncate">{nextUnlock.name}</p>
-          <p className="text-[10px] text-gray-500">
-            {isUnlocked ? 'Unlocked!' : `Progress: ${Math.round(percentage)}%`}
+          <p className="text-xs font-semibold text-primary truncate">{nextUnlock.name}</p>
+          <p className="text-[10px] text-text-muted">
+            {isUnlocked ? (
+              <span className="text-accent font-bold">Now available!</span>
+            ) : (
+              <span>{Math.round(percentage)}% progress</span>
+            )}
           </p>
         </div>
-        {!isUnlocked && <Lock size={14} className="text-gray-400 shrink-0" />}
+        {!isUnlocked && <Lock size={14} className="text-text-muted/40 shrink-0" />}
       </div>
-      <div className="h-1.5 bg-gray-200 rounded-full overflow-hidden">
+      <div className="h-2 bg-primary/10 rounded-full overflow-hidden">
         <div
-          className={`h-full rounded-full transition-all duration-500 ease-out ${
-            isUnlocked ? 'bg-accent' : 'bg-primary'
-          }`}
+          className={`
+            h-full rounded-full transition-all duration-500 ease-out
+            ${isUnlocked ? 'bg-accent' : 'bg-primary'}
+          `}
           style={{ width: `${percentage}%` }}
         />
       </div>
@@ -190,8 +333,8 @@ export function UnlockProgressMini({ className = '' }: { className?: string }) {
   return (
     <div className={`flex items-center gap-2 text-xs ${className}`}>
       <span className="opacity-70">{nextUnlock.icon}</span>
-      <span className="text-gray-600">Next: {nextUnlock.name}</span>
-      <Lock size={12} className="text-gray-400" />
+      <span className="text-text-muted">Next: {nextUnlock.name}</span>
+      <Lock size={12} className="text-text-muted/40" />
     </div>
   );
 }

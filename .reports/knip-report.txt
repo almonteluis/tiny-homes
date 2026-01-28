@@ -1,0 +1,122 @@
+Unused files (38)
+coverage/base.css                              
+coverage/block-navigation.js                   
+coverage/prettify.css                          
+coverage/prettify.js                           
+coverage/sorter.js                             
+src/accessibility.css                          
+src/components/error/ErrorBoundary.tsx         
+src/components/error/ErrorFallback.tsx         
+src/components/ui/AchievementBadgeDisplay.tsx  
+src/components/ui/AchievementPanel.tsx         
+src/components/ui/AchievementToast.tsx         
+src/components/ui/DailyChallengeModal.tsx      
+src/components/ui/FurnitureLibrary.tsx         
+src/components/ui/LevelBadge.tsx               
+src/components/ui/MasteryDashboard.tsx         
+src/components/ui/MaterialPanel.tsx            
+src/components/ui/Skeleton.tsx                 
+src/components/ui/StreakDisplay.tsx            
+src/components/ui/TutorialOverlay.tsx          
+src/components/ui/UnlockProgressPanel.tsx      
+src/components/ui/UnlockToast.tsx              
+src/components/ui/XPBar.tsx                    
+src/components/ui/XPRewardToast.tsx            
+src/constants/dailyChallenges.ts               
+src/constants/levelDefinitions.ts              
+src/constants/masteryTopics.ts                 
+src/constants/unlockables.ts                   
+src/hooks/useErrorHandler.ts                   
+src/hooks/useSpacedRepetition.ts               
+src/hooks/useStreak.ts                         
+src/hooks/useTouchGestures.ts                  
+src/hooks/useUnlockCheck.ts                    
+src/stores/interactionStore.ts                 
+src/stores/loadingStore.ts                     
+src/stores/masteryStore.ts                     
+src/utils/debounce.ts                          
+src/utils/errorLogger.ts                       
+src/utils/timeUtils.ts                         
+Unused devDependencies (5)
+@eslint/js                   package.json:26:6
+eslint-plugin-react-hooks    package.json:36:6
+eslint-plugin-react-refresh  package.json:37:6
+globals                      package.json:38:6
+typescript-eslint            package.json:43:6
+Unused exports (52)
+useParticleTrigger      function  src/components/canvas/Particles.tsx:315:17
+doorColor                         src/constants/colors.ts:25:14             
+windowColor                       src/constants/colors.ts:26:14             
+getFurnitureByCategory            src/constants/furniture.ts:325:14         
+getUnlockedFurniture              src/constants/furniture.ts:348:14         
+getLockedFurniture                src/constants/furniture.ts:355:14         
+HINT_TEMPLATES                    src/constants/hints.ts:217:14             
+calculateHintContext    function  src/constants/hints.ts:376:17             
+MOCK_USERS                        src/constants/leaderboards.ts:94:14       
+ScoreCalculators                  src/constants/leaderboards.ts:135:14      
+getUserRank             function  src/constants/leaderboards.ts:266:17      
+MATERIAL_TIERS                    src/constants/materialQuality.ts:14:14    
+FLOORING_SWATCHES                 src/constants/materialQuality.ts:45:14    
+WALL_SWATCHES                     src/constants/materialQuality.ts:55:14    
+getMaterialTier                   src/constants/materialQuality.ts:70:14    
+getSocialShareUrls                src/hooks/useGallery.ts:135:10            
+triggerHaptic           function  src/hooks/useHapticFeedback.ts:68:17      
+useHaptic               function  src/hooks/useHapticFeedback.ts:159:17     
+useHapticOnChange       function  src/hooks/useHapticFeedback.ts:170:17     
+useHapticConditional    function  src/hooks/useHapticFeedback.ts:192:17     
+useLeaderboardActions   function  src/hooks/useLeaderboards.ts:150:17       
+useIsMobile             function  src/hooks/useMediaQuery.ts:36:17          
+useIsTablet             function  src/hooks/useMediaQuery.ts:40:17          
+useIsDesktop            function  src/hooks/useMediaQuery.ts:44:17          
+useIsPortrait           function  src/hooks/useMediaQuery.ts:48:17          
+useIsLandscape          function  src/hooks/useMediaQuery.ts:52:17          
+useMobileLayout         function  src/hooks/useMediaQuery.ts:59:17          
+usePlaySound            function  src/hooks/useSoundEffects.ts:74:17        
+useSoundOnSuccess       function  src/hooks/useSoundEffects.ts:85:17        
+useSoundConditional     function  src/hooks/useSoundEffects.ts:121:17       
+useHoverSound           function  src/hooks/useSoundEffects.ts:150:17       
+XP_REWARDS                        src/hooks/useXPActions.ts:7:14            
+STARTING_HINTS                    src/stores/hintStore.ts:8:14              
+CHALLENGE_TEMPLATES               src/stores/streakStore.ts:17:14           
+encodeDesignState       function  src/utils/exportUtils.ts:18:17            
+decodeDesignState       function  src/utils/exportUtils.ts:39:17            
+parseDesignFromUrl      function  src/utils/exportUtils.ts:60:17            
+generateThumbnail       function  src/utils/exportUtils.ts:189:23           
+downloadDesignJson      function  src/utils/exportUtils.ts:251:17           
+checkStorageAvailable   function  src/utils/persistence.ts:80:17            
+getLastSaveTime         function  src/utils/persistence.ts:169:17           
+isValidSoundName        function  src/utils/soundManager.ts:337:17          
+getDesignKey                      src/utils/storage.ts:7:14                 
+getProgressKey                    src/utils/storage.ts:8:14                 
+getDesignListKey                  src/utils/storage.ts:9:14                 
+loadDesign              function  src/utils/storage.ts:58:17                
+deleteDesign            function  src/utils/storage.ts:70:17                
+getDesignList           function  src/utils/storage.ts:78:17                
+getAllDesigns           function  src/utils/storage.ts:90:17                
+scheduleAutoSave        function  src/utils/storage.ts:107:17               
+exportDesignAsJSON      function  src/utils/storage.ts:129:17               
+importDesignFromJSON    function  src/utils/storage.ts:155:17               
+Unused exported types (21)
+ParticleType               type       src/components/canvas/Particles.tsx:19:13 
+ParticleTrigger            interface  src/components/canvas/Particles.tsx:308:18
+FloorplanTemplate          interface  src/constants/floorplanTemplates.ts:4:18  
+BlockedArea                interface  src/constants/houseTypes.ts:3:18          
+ExtendedHouseConfig        interface  src/constants/houseTypes.ts:11:18         
+LeaderboardCategoryConfig  interface  src/constants/leaderboards.ts:19:18       
+MaterialTier               interface  src/constants/materialQuality.ts:4:18     
+QualityLevel               type       src/hooks/useAdaptiveQuality.ts:7:13      
+XPRewardType               type       src/hooks/useXPActions.ts:23:13           
+Achievement                interface  src/stores/achievementStore.ts:3:18       
+MathQuestion               interface  src/stores/questionStore.ts:4:18          
+MathChallenge              interface  src/stores/questionStore.ts:19:18         
+ChallengeType              type       src/stores/streakStore.ts:4:13            
+DailyChallenge             interface  src/stores/streakStore.ts:6:18            
+UnlockRequirementType      type       src/stores/unlockStore.ts:7:13            
+UnlockRequirement          interface  src/stores/unlockStore.ts:9:18            
+UnlockableItem             interface  src/stores/unlockStore.ts:15:18           
+LevelDefinition            interface  src/stores/xpStore.ts:5:18                
+XPReward                   interface  src/stores/xpStore.ts:23:18               
+ShareableDesignState       interface  src/utils/exportUtils.ts:5:18             
+SoundType                  type       src/utils/soundManager.ts:14:13           
+Configuration hints (1)
+. (root)      Create knip.json configuration file, and add entry and/or refine project files (38 unused files)

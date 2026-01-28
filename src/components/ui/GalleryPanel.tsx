@@ -240,7 +240,7 @@ export function GalleryPanel({ isOpen, onClose }: GalleryPanelProps) {
                   <div>
                     <h2 className="text-3xl font-display font-bold text-primary">Design Gallery</h2>
                     <p className="text-sm text-text-muted">
-                      {savedCount} saved • {communityCount} from community
+                      {savedCount} created • {communityCount} discovered
                     </p>
                   </div>
                 </div>
@@ -337,15 +337,15 @@ export function GalleryPanel({ isOpen, onClose }: GalleryPanelProps) {
                   <h3 className="text-xl font-display text-primary mb-2">No designs yet</h3>
                   <p className="text-text-muted font-sans max-w-md mx-auto">
                     {gallery.activeFilter === 'my-designs'
-                      ? 'Create and save your first tiny house design to see it here!'
-                      : 'Community designs will appear here once shared'}
+                      ? 'Create your first tiny house masterpiece to see it here!'
+                      : 'Discover inspiring designs from our community'}
                   </p>
                   {gallery.activeFilter === 'my-designs' && (
                     <button
                       onClick={onClose}
                       className="mt-6 px-6 py-3 bg-primary text-white rounded-xl font-sans font-semibold hover:bg-primary/90 transition-all"
                     >
-                      Create Your First Design
+                      Start Designing
                     </button>
                   )}
                 </motion.div>

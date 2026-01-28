@@ -23,23 +23,23 @@ interface MasteryDashboardProps {
   onClose: () => void;
 }
 
-// Persuasive messaging for mastery system
+// Persuasive messaging for mastery system - Enhanced with motivational framing
 const MASTERY_MESSAGES = {
   noData: {
-    title: 'Begin Your Journey',
-    description: 'Complete challenges to start tracking your mastery progress',
+    title: 'Start Your Mastery Journey',
+    description: 'Complete challenges to begin tracking your progress',
     icon: 'seedling',
   },
   progress: {
-    early: 'Keep learning! Practice makes perfect.',
-    midway: "You're halfway there! Don't stop now!",
-    almost: 'Almost mastered! One more push!',
-    mastered: 'Incredible! You\'ve achieved mastery!',
+    early: 'Great start! Every design makes you better.',
+    midway: "You're halfway there! Keep pushing forward!",
+    almost: 'So close to mastery! One final push!',
+    mastered: 'Amazing work! You\'ve truly mastered this!',
   },
   review: {
-    due: 'Review due! Keep your streak alive.',
-    overdue: 'Overdue! Review now to remember what you learned.',
-    upcoming: 'Next review coming up. Stay sharp!',
+    due: 'Time to review! Strengthen your memory now.',
+    overdue: 'Review due now! Quick practice keeps it fresh.',
+    upcoming: 'Review coming soon. Stay on top of your game!',
   },
 };
 
@@ -312,7 +312,7 @@ export function MasteryDashboard({ isOpen, onClose }: MasteryDashboardProps) {
                 <div>
                   <h3 className="font-display font-semibold text-xl text-white">Mastery Dashboard</h3>
                   <p className="text-sm text-white/80">
-                    {stats.masteredCount}/{stats.totalConcepts} Concepts Mastered
+                    {stats.masteredCount}/{stats.totalConcepts} Skills Mastered
                   </p>
                 </div>
               </div>
@@ -329,7 +329,7 @@ export function MasteryDashboard({ isOpen, onClose }: MasteryDashboardProps) {
             {/* Overall Progress */}
             <div className="px-6 py-5 bg-gradient-to-r from-primary/10 to-accent/10 border-b border-white/20">
               <div className="flex items-center justify-between mb-4">
-                <span className="text-sm font-semibold text-primary">Overall Mastery</span>
+                <span className="text-sm font-semibold text-primary">Your Mastery Level</span>
                 <span className="text-3xl font-display font-bold text-primary">{overallMastery}%</span>
               </div>
 
@@ -471,8 +471,8 @@ export function MasteryDashboard({ isOpen, onClose }: MasteryDashboardProps) {
                 <div className="mt-3 p-3 bg-primary/5 rounded-xl border border-primary/10">
                   <p className="text-xs text-text-muted/70 text-center">
                     {stats.overdueCount > 0
-                      ? 'Quick reviews keep your memories fresh. Don\'t lose your progress!'
-                      : 'Regular reviews strengthen your understanding. Stay consistent!'
+                      ? 'Quick reviews now save time later. Keep your progress!'
+                      : 'Stay consistent! Reviews strengthen your learning.'
                     }
                   </p>
                 </div>
@@ -532,7 +532,7 @@ export function MasteryDashboard({ isOpen, onClose }: MasteryDashboardProps) {
                     onClick={onClose}
                     className="px-6 py-3 bg-primary text-white rounded-xl font-sans font-semibold hover:bg-primary/90 transition-all"
                   >
-                    Start Learning
+                    Begin Learning Now
                   </button>
                 </motion.div>
               )}
@@ -544,7 +544,7 @@ export function MasteryDashboard({ isOpen, onClose }: MasteryDashboardProps) {
                 <Sparkles size={14} className="text-accent" />
                 <span>
                   {stats.masteredCount === 0
-                    ? 'Start your mastery journey today!'
+                    ? 'Every expert started as a beginner. Begin today!'
                     : stats.masteredCount < stats.totalConcepts / 2
                       ? MASTERY_MESSAGES.progress.early
                       : stats.masteredCount < stats.totalConcepts

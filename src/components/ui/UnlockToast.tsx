@@ -152,7 +152,7 @@ export function UnlockToast({ item, onClose, onView }: UnlockToastProps) {
                 >
                   <Gift size={14} className="text-white/80" />
                   <span className="text-white/80 text-xs font-medium uppercase tracking-wider">
-                    New Unlock
+                    You Unlocked
                   </span>
                   {rarity !== 'common' && (
                     <span className="px-2 py-0.5 bg-white/20 rounded-full text-[9px] font-bold text-white">
@@ -190,7 +190,7 @@ export function UnlockToast({ item, onClose, onView }: UnlockToastProps) {
                   className="w-full px-4 py-2.5 bg-white/20 hover:bg-white/30 backdrop-blur-sm transition-all rounded-xl flex items-center justify-center gap-2 text-sm font-semibold text-white"
                 >
                   <Eye size={16} />
-                  View New Items
+                  View Your Rewards
                   <Zap size={14} className="ml-1 text-yellow-200" />
                 </motion.button>
               )}

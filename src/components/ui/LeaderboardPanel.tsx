@@ -35,7 +35,7 @@ const RankChangeIndicator = ({ change }: { change?: 'up' | 'down' | 'same' | 'ne
   if (!change || change === 'same') return null;
 
   const config = {
-    up: { icon: <TrendingUp size={12} />, color: 'text-green-500', label: 'Climbing!' },
+    up: { icon: <TrendingUp size={12} />, color: 'text-green-500', label: 'Rising!' },
     down: { icon: <TrendingDown size={12} />, color: 'text-red-500', label: 'Falling' },
     new: { icon: <Sparkles size={12} />, color: 'text-purple-500', label: 'New!' },
   }[change];
@@ -207,7 +207,7 @@ export function LeaderboardPanel({ isOpen, onClose }: LeaderboardPanelProps) {
           </div>
           <div>
             <h3 className="font-display font-bold text-base sm:text-lg">Leaderboards</h3>
-            <p className="text-[10px] sm:text-xs text-white/70">Compete with designers worldwide</p>
+            <p className="text-[10px] sm:text-xs text-white/70">See how you rank worldwide</p>
           </div>
         </div>
 
@@ -261,7 +261,7 @@ export function LeaderboardPanel({ isOpen, onClose }: LeaderboardPanelProps) {
                   {userRank <= 10 && (
                     <span className="px-2 py-0.5 bg-accent/20 text-accent text-[9px] font-bold rounded-full flex items-center gap-1">
                       <Sparkles size={10} />
-                      Top 10
+                      {userRank === 1 ? 'Champion!' : 'Top 10'}
                     </span>
                   )}
                 </div>
@@ -364,7 +364,7 @@ export function LeaderboardPanel({ isOpen, onClose }: LeaderboardPanelProps) {
             <div className="text-center">
               <Users size={40} className="text-text-muted/20 mx-auto mb-3" />
               <p className="text-sm text-text-muted/40">No rankings yet</p>
-              <p className="text-xs text-text-muted/30 mt-1">Be the first to compete!</p>
+              <p className="text-xs text-text-muted/30 mt-1">Complete designs to start climbing!</p>
             </div>
           </div>
         ) : (
@@ -395,7 +395,7 @@ export function LeaderboardPanel({ isOpen, onClose }: LeaderboardPanelProps) {
       {/* Footer with info and CTA */}
       <div className="px-4 sm:px-5 py-3 sm:py-4 bg-primary/5 border-t border-white/20 text-center shrink-0">
         <p className="text-[10px] text-text-muted/40 font-medium">
-          Rankings update every 5 minutes • Complete designs to climb the ranks
+          Rankings update every 5 minutes • Keep designing to climb higher!
         </p>
         {/* Competitive incentive */}
         {userRank > 10 && (
@@ -407,7 +407,7 @@ export function LeaderboardPanel({ isOpen, onClose }: LeaderboardPanelProps) {
           >
             <p className="text-[10px] text-accent font-medium flex items-center gap-1">
               <Zap size={12} />
-              {10 - userRank > 0 ? `#${10 - userRank} spots to Top 10!` : 'Almost there!'}
+              {10 - userRank > 0 ? `#${10 - userRank} spots from Top 10!` : 'So close to Top 10!'}
             </p>
           </motion.div>
         )}

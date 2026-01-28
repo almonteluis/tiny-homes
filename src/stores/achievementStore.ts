@@ -1,160 +1,143 @@
 import { create } from 'zustand';
+import { PROGRESSION_CONFIG } from '../constants/progression';
+import { Badge } from '../types/progression';
 
-export interface Achievement {
-  id: string;
-  name: string;
-  description: string;
-  icon: string;
-  unlocked: boolean;
-  unlockedAt?: number;
-  progress?: number;
-  maxProgress?: number;
+export interface AchievementStats {
+  designsCompleted: number;
+  underBudgetCount: number;
+  uniqueLayoutsCount: number;
+  levelsCompletedCount: number;
 }
 
-interface AchievementState {
-  achievements: Achievement[];
+interface AchievementStore {
+  badges: Badge[];
+  stats: AchievementStats;
+  notification: Badge | null;
+  unlockBadge: (id: string) => void;
+  checkBadges: () => void;
+  incrementStat: (key: keyof AchievementStats) => void;
+  clearNotification: () => void;
+  resetBadges: () => void;
 }
 
-interface AchievementStore extends AchievementState {
-  unlockAchievement: (id: string) => void;
-  checkAchievements: (context: any) => void;
-  resetAchievements: () => void;
-}
-
-const ACHIEVEMENTS: Achievement[] = [
-  {
-    id: 'penny-pincher',
-    name: 'Penny Pincher',
-    description: 'Complete a challenge under 50% budget',
-    icon: '💰',
-    unlocked: false,
-  },
-  {
-    id: 'luxury-living',
-    name: 'Luxury Living',
-    description: 'Use only premium materials',
-    icon: '✨',
-    unlocked: false,
-  },
-  {
-    id: 'minimalist',
-    name: 'Minimalist',
-    description: 'Complete with < 3 furniture items',
-    icon: '🏠',
-    unlocked: false,
-    progress: 0,
-    maxProgress: 3,
-  },
-  {
-    id: 'space-optimizer',
-    name: 'Space Optimizer',
-    description: 'Achieve 100% floor coverage',
-    icon: '🎯',
-    unlocked: false,
-    progress: 0,
-    maxProgress: 100,
-  },
-  {
-    id: 'eco-warrior',
-    name: 'Eco Warrior',
-    description: 'Stay under $300 total',
-    icon: '🌱',
-    unlocked: false,
-    progress: 0,
-    maxProgress: 300,
-  },
-];
-
-const getSavedAchievements = (): Achievement[] => {
-  if (typeof window === 'undefined') return ACHIEVEMENTS;
-
-  const saved = localStorage.getItem('tiny-homes-achievements');
-  if (!saved) return ACHIEVEMENTS;
-
+const getSavedBadges = (): Badge[] => {
+  if (typeof window === 'undefined') return PROGRESSION_CONFIG.badges;
+  const saved = localStorage.getItem('tiny-homes-badges');
+  if (!saved) return PROGRESSION_CONFIG.badges;
   try {
     const parsed = JSON.parse(saved);
-    return ACHIEVEMENTS.map((def) => {
-      const saved = parsed.find((s: Achievement) => s.id === def.id);
+    return PROGRESSION_CONFIG.badges.map((def) => {
+      const saved = parsed.find((s: Badge) => s.id === def.id);
       return saved ? { ...def, ...saved } : def;
     });
   } catch (e) {
-    console.error('Failed to load achievements:', e);
-    return ACHIEVEMENTS;
+    console.error('Failed to load badges:', e);
+    return PROGRESSION_CONFIG.badges;
+  }
+};
+
+const getSavedStats = (): AchievementStats => {
+  if (typeof window === 'undefined') return {
+    designsCompleted: 0,
+    underBudgetCount: 0,
+    uniqueLayoutsCount: 0,
+    levelsCompletedCount: 0
+  };
+  const saved = localStorage.getItem('tiny-homes-stats');
+  if (!saved) return {
+    designsCompleted: 0,
+    underBudgetCount: 0,
+    uniqueLayoutsCount: 0,
+    levelsCompletedCount: 0
+  };
+  try {
+    return JSON.parse(saved);
+  } catch (e) {
+    return {
+      designsCompleted: 0,
+      underBudgetCount: 0,
+      uniqueLayoutsCount: 0,
+      levelsCompletedCount: 0
+    };
   }
 };
 
 export const useAchievementStore = create<AchievementStore>((set, get) => ({
-  achievements: getSavedAchievements(),
+  badges: getSavedBadges(),
+  stats: getSavedStats(),
+  notification: null,
 
-  unlockAchievement: (id) => {
-    set((state) => ({
-      achievements: state.achievements.map((a) =>
-        a.id === id ? { ...a, unlocked: true, unlockedAt: Date.now() } : a
-      ),
-    }));
+  unlockBadge: (id) => {
+    set((state) => {
+      const badge = state.badges.find(b => b.id === id);
+      if (!badge || badge.unlocked) return state;
 
-    const current = get();
-    localStorage.setItem('tiny-homes-achievements', JSON.stringify(current.achievements));
+      const newBadges = state.badges.map((b) =>
+        b.id === id ? { ...b, unlocked: true, unlockedAt: Date.now() } : b
+      );
+      
+      const unlockedBadge = { ...badge, unlocked: true, unlockedAt: Date.now() };
+
+      localStorage.setItem('tiny-homes-badges', JSON.stringify(newBadges));
+      return { 
+        badges: newBadges,
+        notification: unlockedBadge 
+      };
+    });
   },
 
-  checkAchievements: (context) => {
+  clearNotification: () => set({ notification: null }),
+
+  incrementStat: (key) => {
+    set((state) => {
+      const newStats = { ...state.stats, [key]: state.stats[key] + 1 };
+      localStorage.setItem('tiny-homes-stats', JSON.stringify(newStats));
+      return { stats: newStats };
+    });
+    get().checkBadges();
+  },
+
+  checkBadges: () => {
     const state = get();
+    const { stats, badges } = state;
 
-    // Penny Pincher: Complete challenge under 50% budget
-    if (
-      !state.achievements.find((a) => a.id === 'penny-pincher')?.unlocked &&
-      context.budgetCap &&
-      context.totalCost < context.budgetCap * 0.5 &&
-      context.isChallengeCompleted
-    ) {
-      get().unlockAchievement('penny-pincher');
-    }
+    badges.forEach(badge => {
+        if (badge.unlocked) return;
 
-    // Luxury Living: Use only premium materials
-    if (
-      !state.achievements.find((a) => a.id === 'luxury-living')?.unlocked &&
-      context.flooringQuality === 'premium' &&
-      context.wallQuality === 'premium'
-    ) {
-      get().unlockAchievement('luxury-living');
-    }
+        if (badge.trigger.type === 'EVENT_COUNT') {
+             if (badge.id === 'bdg_first' && stats.designsCompleted >= badge.trigger.threshold) {
+                 get().unlockBadge(badge.id);
+             }
+             if (badge.id === 'bdg_hawk' && stats.underBudgetCount >= badge.trigger.threshold) {
+                 get().unlockBadge(badge.id);
+             }
+             if (badge.id === 'bdg_sage' && stats.levelsCompletedCount >= badge.trigger.threshold) {
+                 get().unlockBadge(badge.id);
+             }
+             if (badge.id === 'bdg_master' && stats.designsCompleted >= badge.trigger.threshold) {
+                get().unlockBadge(badge.id);
+             }
 
-    // Minimalist: Complete with < 3 furniture items
-    if (context.furnitureCount !== undefined) {
-      const updatedAchievements = state.achievements.map((a) =>
-        a.id === 'minimalist'
-          ? { ...a, progress: Math.min(context.furnitureCount, 3), unlocked: context.furnitureCount < 3 }
-          : a
-      );
-      set({ achievements: updatedAchievements });
-      localStorage.setItem('tiny-homes-achievements', JSON.stringify(updatedAchievements));
-    }
-
-    // Space Optimizer: Achieve 100% floor coverage
-    if (context.floorCoverage !== undefined) {
-      const updatedAchievements = state.achievements.map((a) =>
-        a.id === 'space-optimizer'
-          ? { ...a, progress: context.floorCoverage, unlocked: context.floorCoverage >= 100 }
-          : a
-      );
-      set({ achievements: updatedAchievements });
-      localStorage.setItem('tiny-homes-achievements', JSON.stringify(updatedAchievements));
-    }
-
-    // Eco Warrior: Stay under $300 total
-    if (context.totalCost !== undefined) {
-      const updatedAchievements = state.achievements.map((a) =>
-        a.id === 'eco-warrior'
-          ? { ...a, progress: Math.min(300 - context.totalCost, 300), unlocked: context.totalCost <= 300 }
-          : a
-      );
-      set({ achievements: updatedAchievements });
-      localStorage.setItem('tiny-homes-achievements', JSON.stringify(updatedAchievements));
-    }
+        } else if (badge.trigger.type === 'UNIQUE_LAYOUTS') {
+            if (badge.id === 'bdg_creative' && stats.uniqueLayoutsCount >= badge.trigger.threshold) {
+                get().unlockBadge(badge.id);
+            }
+        }
+    });
   },
 
-  resetAchievements: () => {
-    localStorage.removeItem('tiny-homes-achievements');
-    set({ achievements: ACHIEVEMENTS });
+  resetBadges: () => {
+    localStorage.removeItem('tiny-homes-badges');
+    localStorage.removeItem('tiny-homes-stats');
+    set({ 
+      badges: PROGRESSION_CONFIG.badges, 
+      stats: {
+        designsCompleted: 0,
+        underBudgetCount: 0,
+        uniqueLayoutsCount: 0,
+        levelsCompletedCount: 0
+      },
+      notification: null
+    });
   },
 }));

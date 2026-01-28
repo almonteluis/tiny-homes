@@ -1,12 +1,21 @@
-import { Calculator, Users, Download, Save, GraduationCap, AlertCircle, Sparkles } from 'lucide-react';
-import { useDesignStore } from '../../stores/designStore';
-import { useBudgetCalculation } from '../../hooks/useBudgetCalculation';
-import { downloadDesign, saveDesign } from '../../utils/storage';
+import {
+  Calculator,
+  Users,
+  Download,
+  Save,
+  GraduationCap,
+  AlertCircle,
+  Sparkles,
+  Trophy,
+} from "lucide-react";
+import { useDesignStore } from "../../stores/designStore";
+import { useBudgetCalculation } from "../../hooks/useBudgetCalculation";
+import { downloadDesign, saveDesign } from "../../utils/storage";
 
 // Haptic feedback helper
-const triggerHaptic = (type: 'light' | 'medium' | 'heavy' = 'light') => {
-  if ('vibrate' in navigator) {
-    const duration = type === 'light' ? 5 : type === 'medium' ? 10 : 20;
+const triggerHaptic = (type: "light" | "medium" | "heavy" = "light") => {
+  if ("vibrate" in navigator) {
+    const duration = type === "light" ? 5 : type === "medium" ? 10 : 20;
     navigator.vibrate(duration);
   }
 };
@@ -15,6 +24,7 @@ interface BottomBarProps {
   onOpenQuestionCreator: () => void;
   onOpenMathChallenge: () => void;
   onOpenSaveLoad?: () => void;
+  onOpenAchievements?: () => void;
 }
 
 // Individual action button with refined styling
@@ -23,7 +33,7 @@ function ActionButton({
   label,
   onClick,
   disabled,
-  variant = 'default',
+  variant = "default",
   showTooltip,
   tooltipText,
 }: {
@@ -31,15 +41,16 @@ function ActionButton({
   label?: string | null;
   onClick: () => void;
   disabled?: boolean;
-  variant?: 'default' | 'primary' | 'danger';
+  variant?: "default" | "primary" | "danger";
   showTooltip?: boolean;
   tooltipText?: string;
 }) {
-  const baseStyles = 'relative flex items-center justify-center transition-all duration-300 active:scale-95';
+  const baseStyles =
+    "relative flex items-center justify-center transition-all duration-300 active:scale-95";
   const variantStyles = {
-    default: 'text-primary/60 hover:text-primary hover:bg-primary/5',
-    primary: 'text-white',
-    danger: 'text-red-500/60 hover:text-red-500 hover:bg-red-500/5',
+    default: "text-primary/60 hover:text-primary hover:bg-primary/5",
+    primary: "text-white",
+    danger: "text-red-500/60 hover:text-red-500 hover:bg-red-500/5",
   };
 
   return (
@@ -47,7 +58,7 @@ function ActionButton({
       <button
         onClick={onClick}
         disabled={disabled}
-        className={`${baseStyles} ${variantStyles[variant]} ${disabled ? 'opacity-30 cursor-not-allowed' : ''}`}
+        className={`${baseStyles} ${variantStyles[variant]} ${disabled ? "opacity-30 cursor-not-allowed" : ""}`}
         aria-label={label || undefined}
       >
         <div className="w-10 h-10 rounded-xl flex items-center justify-center">
@@ -71,25 +82,31 @@ function ActionButton({
   );
 }
 
-export function BottomBar({ onOpenQuestionCreator, onOpenMathChallenge, onOpenSaveLoad }: BottomBarProps) {
-  const { rooms, houseType, cells, furniture, doors, windows } = useDesignStore();
+export function BottomBar({
+  onOpenQuestionCreator,
+  onOpenMathChallenge,
+  onOpenSaveLoad,
+  onOpenAchievements,
+}: BottomBarProps) {
+  const { rooms, houseType, cells, furniture, doors, windows } =
+    useDesignStore();
   const { isOverBudget, budgetCap } = useBudgetCalculation();
 
   const hasRooms = rooms.length > 0;
   const canChallenge = hasRooms && !isOverBudget;
 
   const handleExport = () => {
-    triggerHaptic('medium');
+    triggerHaptic("medium");
     const designId = `design_${Date.now()}`;
     const design = saveDesign(
       designId,
-      'My Tiny House',
+      "My Tiny House",
       houseType,
       cells,
       rooms,
       furniture,
       doors,
-      windows
+      windows,
     );
     downloadDesign(design);
   };
@@ -100,16 +117,20 @@ export function BottomBar({ onOpenQuestionCreator, onOpenMathChallenge, onOpenSa
         {/* Challenge Button - Featured */}
         <div className="relative group">
           <button
-            onClick={() => { onOpenMathChallenge(); triggerHaptic('medium'); }}
+            onClick={() => {
+              onOpenMathChallenge();
+              triggerHaptic("medium");
+            }}
             disabled={!canChallenge}
             className={`
               relative flex items-center gap-2.5 px-5 py-3 rounded-2xl border-2 text-sm font-display font-bold uppercase tracking-wider
               transition-all duration-300 overflow-hidden shadow-lg
-              ${canChallenge
-                ? 'bg-gradient-to-r from-accent to-accent/90 text-white border-accent hover:shadow-accent/30 hover:shadow-xl hover:-translate-y-0.5'
-                : isOverBudget
-                  ? 'bg-red-500/10 text-red-500/70 border-red-500/30 cursor-not-allowed'
-                  : 'bg-primary/10 text-primary/30 border-primary/10 cursor-not-allowed'
+              ${
+                canChallenge
+                  ? "bg-gradient-to-r from-accent to-accent/90 text-white border-accent hover:shadow-accent/30 hover:shadow-xl hover:-translate-y-0.5"
+                  : isOverBudget
+                    ? "bg-red-500/10 text-red-500/70 border-red-500/30 cursor-not-allowed"
+                    : "bg-primary/10 text-primary/30 border-primary/10 cursor-not-allowed"
               }
             `}
           >
@@ -119,9 +140,7 @@ export function BottomBar({ onOpenQuestionCreator, onOpenMathChallenge, onOpenSa
             )}
 
             {/* Decorative sparkle */}
-            {canChallenge && (
-              <Sparkles size={12} className="animate-pulse" />
-            )}
+            {canChallenge && <Sparkles size={12} className="animate-pulse" />}
 
             {isOverBudget && hasRooms ? (
               <AlertCircle size={16} className="animate-pulse" />
@@ -145,7 +164,10 @@ export function BottomBar({ onOpenQuestionCreator, onOpenMathChallenge, onOpenSa
           <ActionButton
             icon={Calculator}
             label={null}
-            onClick={() => { onOpenQuestionCreator(); triggerHaptic('light'); }}
+            onClick={() => {
+              onOpenQuestionCreator();
+              triggerHaptic("light");
+            }}
             disabled={!hasRooms}
             showTooltip
             tooltipText="Create Question"
@@ -155,7 +177,10 @@ export function BottomBar({ onOpenQuestionCreator, onOpenMathChallenge, onOpenSa
             <ActionButton
               icon={Save}
               label={null}
-              onClick={() => { onOpenSaveLoad(); triggerHaptic('light'); }}
+              onClick={() => {
+                onOpenSaveLoad();
+                triggerHaptic("light");
+              }}
               showTooltip
               tooltipText="Save / Load"
             />
@@ -164,10 +189,23 @@ export function BottomBar({ onOpenQuestionCreator, onOpenMathChallenge, onOpenSa
           <ActionButton
             icon={Users}
             label="Partner"
-            onClick={() => triggerHaptic('light')}
+            onClick={() => triggerHaptic("light")}
             showTooltip
             tooltipText="Find building partner"
           />
+
+          {onOpenAchievements && (
+            <ActionButton
+              icon={Trophy}
+              label={null}
+              onClick={() => {
+                onOpenAchievements();
+                triggerHaptic("light");
+              }}
+              showTooltip
+              tooltipText="Achievements"
+            />
+          )}
 
           <ActionButton
             icon={Download}

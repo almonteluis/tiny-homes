@@ -1,8 +1,11 @@
-import { useState, useEffect } from 'react';
-import { useDesignStore } from '../../stores/designStore';
-import { useGameStateStore } from '../../stores/gameStateStore';
-import { useBudgetStore } from '../../stores/budgetStore';
-import { useToolStore } from '../../stores/toolStore';
+import { useState, useEffect } from "react";
+import { useDesignStore } from "../../stores/designStore";
+import { useGameStateStore } from "../../stores/gameStateStore";
+import { useBudgetStore } from "../../stores/budgetStore";
+import { useToolStore } from "../../stores/toolStore";
+import { useAchievementStore } from "../../stores/achievementStore";
+import { useXPStore } from "../../stores/xpStore";
+import { useBudgetCalculation } from "../../hooks/useBudgetCalculation";
 import {
   getSavedDesigns,
   saveNamedDesign,
@@ -11,27 +14,42 @@ import {
   deserializeDesignState,
   getStorageUsage,
   type SavedDesign,
-} from '../../utils/persistence';
+} from "../../utils/persistence";
 
 interface SaveLoadPanelProps {
   isOpen: boolean;
   onClose: () => void;
-  lastSaveStatus?: 'idle' | 'saving' | 'saved';
+  lastSaveStatus?: "idle" | "saving" | "saved";
   onSave?: (designName: string) => void;
   onLoad?: (designName: string) => void;
 }
 
-export function SaveLoadPanel({ isOpen, onClose, onSave, onLoad }: SaveLoadPanelProps) {
+export function SaveLoadPanel({
+  isOpen,
+  onClose,
+  onSave,
+  onLoad,
+}: SaveLoadPanelProps) {
   const [savedDesigns, setSavedDesigns] = useState<SavedDesign[]>([]);
-  const [saveName, setSaveName] = useState('');
-  const [activeTab, setActiveTab] = useState<'save' | 'load'>('save');
-  const [storageInfo, setStorageInfo] = useState({ used: 0, total: 0, percentage: 0 });
-  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const [saveName, setSaveName] = useState("");
+  const [activeTab, setActiveTab] = useState<"save" | "load">("save");
+  const [storageInfo, setStorageInfo] = useState({
+    used: 0,
+    total: 0,
+    percentage: 0,
+  });
+  const [feedback, setFeedback] = useState<{
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
 
   const designStore = useDesignStore();
   const gameStateStore = useGameStateStore();
   const budgetStore = useBudgetStore();
   const toolStore = useToolStore();
+  const { incrementStat, unlockBadge } = useAchievementStore();
+  const { addXP } = useXPStore();
+  const { totalCost, budgetCap } = useBudgetCalculation();
 
   // Load saved designs and storage info
   useEffect(() => {
@@ -43,7 +61,7 @@ export function SaveLoadPanel({ isOpen, onClose, onSave, onLoad }: SaveLoadPanel
 
   const handleSave = () => {
     if (!saveName.trim()) {
-      setFeedback({ type: 'error', message: 'Please enter a design name' });
+      setFeedback({ type: "error", message: "Please enter a design name" });
       return;
     }
 
@@ -72,16 +90,36 @@ export function SaveLoadPanel({ isOpen, onClose, onSave, onLoad }: SaveLoadPanel
     const success = saveNamedDesign(newDesign);
 
     if (success) {
-      setFeedback({ type: 'success', message: `Saved "${saveName}"` });
-      setSaveName('');
+      setFeedback({ type: "success", message: `Saved "${saveName}"` });
+      setSaveName("");
       setSavedDesigns(getSavedDesigns());
       setStorageInfo(getStorageUsage());
       onSave?.(saveName);
 
+      // --- Progression Logic ---
+      incrementStat("designsCompleted");
+      incrementStat("uniqueLayoutsCount"); // Simplification
+      addXP(50, "Design Saved");
+
+      // Check budget
+      if (budgetCap !== null && totalCost > 0) {
+        if (totalCost <= budgetCap) {
+          incrementStat("underBudgetCount");
+        }
+
+        const percentRemaining = ((budgetCap - totalCost) / budgetCap) * 100;
+        if (totalCost <= budgetCap && percentRemaining >= 10) {
+          unlockBadge("bdg_efficient");
+        }
+      }
+
       // Clear feedback after 2 seconds
       setTimeout(() => setFeedback(null), 2000);
     } else {
-      setFeedback({ type: 'error', message: 'Failed to save. Storage may be full.' });
+      setFeedback({
+        type: "error",
+        message: "Failed to save. Storage may be full.",
+      });
     }
   };
 
@@ -102,7 +140,7 @@ export function SaveLoadPanel({ isOpen, onClose, onSave, onLoad }: SaveLoadPanel
       toolStore.setTool(design.toolState.currentTool as any);
       toolStore.setRoomColorIndex(design.toolState.roomColorIndex);
 
-      setFeedback({ type: 'success', message: `Loaded "${design.name}"` });
+      setFeedback({ type: "success", message: `Loaded "${design.name}"` });
       onLoad?.(design.name);
 
       // Close panel after successful load
@@ -111,8 +149,8 @@ export function SaveLoadPanel({ isOpen, onClose, onSave, onLoad }: SaveLoadPanel
         setFeedback(null);
       }, 1000);
     } catch (e) {
-      console.error('Failed to load design:', e);
-      setFeedback({ type: 'error', message: 'Failed to load design' });
+      console.error("Failed to load design:", e);
+      setFeedback({ type: "error", message: "Failed to load design" });
     }
   };
 
@@ -122,16 +160,16 @@ export function SaveLoadPanel({ isOpen, onClose, onSave, onLoad }: SaveLoadPanel
       if (success) {
         setSavedDesigns(getSavedDesigns());
         setStorageInfo(getStorageUsage());
-        setFeedback({ type: 'success', message: `Deleted "${name}"` });
+        setFeedback({ type: "success", message: `Deleted "${name}"` });
         setTimeout(() => setFeedback(null), 2000);
       }
     }
   };
 
   const handleClearAll = () => {
-    if (confirm('Clear the entire design? This cannot be undone.')) {
+    if (confirm("Clear the entire design? This cannot be undone.")) {
       designStore.clearDesign();
-      setFeedback({ type: 'success', message: 'Design cleared' });
+      setFeedback({ type: "success", message: "Design cleared" });
       setTimeout(() => {
         onClose();
         setFeedback(null);
@@ -141,11 +179,11 @@ export function SaveLoadPanel({ isOpen, onClose, onSave, onLoad }: SaveLoadPanel
 
   const formatDate = (timestamp: number) => {
     const date = new Date(timestamp);
-    return date.toLocaleString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      hour: 'numeric',
-      minute: '2-digit',
+    return date.toLocaleString("en-US", {
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
     });
   };
 
@@ -163,7 +201,9 @@ export function SaveLoadPanel({ isOpen, onClose, onSave, onLoad }: SaveLoadPanel
         {/* Header */}
         <div className="p-6 border-b border-white/20">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-3xl font-display font-bold text-primary">Save & Load</h2>
+            <h2 className="text-3xl font-display font-bold text-primary">
+              Save & Load
+            </h2>
             <button
               onClick={onClose}
               className="text-gray-600 hover:text-primary transition-colors text-2xl leading-none"
@@ -176,21 +216,21 @@ export function SaveLoadPanel({ isOpen, onClose, onSave, onLoad }: SaveLoadPanel
           {/* Tabs */}
           <div className="flex gap-2">
             <button
-              onClick={() => setActiveTab('save')}
+              onClick={() => setActiveTab("save")}
               className={`px-6 py-2 rounded-xl font-sans font-medium transition-all ${
-                activeTab === 'save'
-                  ? 'bg-primary text-white shadow-md'
-                  : 'bg-white/50 text-gray-600 hover:bg-white/70'
+                activeTab === "save"
+                  ? "bg-primary text-white shadow-md"
+                  : "bg-white/50 text-gray-600 hover:bg-white/70"
               }`}
             >
               Save Design
             </button>
             <button
-              onClick={() => setActiveTab('load')}
+              onClick={() => setActiveTab("load")}
               className={`px-6 py-2 rounded-xl font-sans font-medium transition-all ${
-                activeTab === 'load'
-                  ? 'bg-primary text-white shadow-md'
-                  : 'bg-white/50 text-gray-600 hover:bg-white/70'
+                activeTab === "load"
+                  ? "bg-primary text-white shadow-md"
+                  : "bg-white/50 text-gray-600 hover:bg-white/70"
               }`}
             >
               Load Design
@@ -204,16 +244,16 @@ export function SaveLoadPanel({ isOpen, onClose, onSave, onLoad }: SaveLoadPanel
           {feedback && (
             <div
               className={`mb-4 p-4 rounded-xl font-sans ${
-                feedback.type === 'success'
-                  ? 'bg-green-100 text-green-800 border border-green-300'
-                  : 'bg-red-100 text-red-800 border border-red-300'
+                feedback.type === "success"
+                  ? "bg-green-100 text-green-800 border border-green-300"
+                  : "bg-red-100 text-red-800 border border-red-300"
               }`}
             >
               {feedback.message}
             </div>
           )}
 
-          {activeTab === 'save' ? (
+          {activeTab === "save" ? (
             <div className="space-y-6">
               {/* Save Form */}
               <div>
@@ -225,7 +265,7 @@ export function SaveLoadPanel({ isOpen, onClose, onSave, onLoad }: SaveLoadPanel
                   value={saveName}
                   onChange={(e) => setSaveName(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter') handleSave();
+                    if (e.key === "Enter") handleSave();
                   }}
                   placeholder="My Tiny Home Design"
                   className="w-full px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary/50 font-sans"
@@ -255,16 +295,23 @@ export function SaveLoadPanel({ isOpen, onClose, onSave, onLoad }: SaveLoadPanel
               <div className="bg-white/50 p-4 rounded-xl">
                 <div className="flex justify-between text-sm font-sans text-gray-600 mb-2">
                   <span>Storage Usage</span>
-                  <span>{formatBytes(storageInfo.used)} / {formatBytes(storageInfo.total)}</span>
+                  <span>
+                    {formatBytes(storageInfo.used)} /{" "}
+                    {formatBytes(storageInfo.total)}
+                  </span>
                 </div>
                 <div className="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
                   <div
                     className={`h-full transition-all ${
-                      storageInfo.percentage > 80 ? 'bg-red-500' :
-                      storageInfo.percentage > 60 ? 'bg-amber-500' :
-                      'bg-green-500'
+                      storageInfo.percentage > 80
+                        ? "bg-red-500"
+                        : storageInfo.percentage > 60
+                          ? "bg-amber-500"
+                          : "bg-green-500"
                     }`}
-                    style={{ width: `${Math.min(storageInfo.percentage, 100)}%` }}
+                    style={{
+                      width: `${Math.min(storageInfo.percentage, 100)}%`,
+                    }}
                   />
                 </div>
               </div>
@@ -274,7 +321,9 @@ export function SaveLoadPanel({ isOpen, onClose, onSave, onLoad }: SaveLoadPanel
               {savedDesigns.length === 0 ? (
                 <div className="text-center py-12 text-gray-500 font-sans">
                   <p className="text-lg">No saved designs yet</p>
-                  <p className="text-sm mt-2">Save your first design to see it here</p>
+                  <p className="text-sm mt-2">
+                    Save your first design to see it here
+                  </p>
                 </div>
               ) : (
                 savedDesigns
@@ -294,8 +343,12 @@ export function SaveLoadPanel({ isOpen, onClose, onSave, onLoad }: SaveLoadPanel
                           </p>
                           <div className="flex gap-3 text-xs text-gray-600 font-sans mt-2">
                             <span>🏠 {design.designState.houseType}</span>
-                            <span>🪑 {design.designState.furniture.length} items</span>
-                            <span>🎨 {design.designState.rooms.length} rooms</span>
+                            <span>
+                              🪑 {design.designState.furniture.length} items
+                            </span>
+                            <span>
+                              🎨 {design.designState.rooms.length} rooms
+                            </span>
                           </div>
                         </div>
                         <div className="flex gap-2">

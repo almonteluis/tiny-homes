@@ -1,13 +1,13 @@
-import { useState, useEffect } from 'react';
-import { Trophy, X } from 'lucide-react';
-import type { Achievement } from '../../stores/achievementStore';
+import { useState, useEffect } from "react";
+import { Trophy, X } from "lucide-react";
+import type { Badge } from "../../types/progression";
 
 interface AchievementToastProps {
-  achievement: Achievement;
+  badge: Badge;
   onClose: () => void;
 }
 
-export function AchievementToast({ achievement, onClose }: AchievementToastProps) {
+export function AchievementToast({ badge, onClose }: AchievementToastProps) {
   const [isVisible, setIsVisible] = useState(true);
 
   useEffect(() => {
@@ -28,7 +28,7 @@ export function AchievementToast({ achievement, onClose }: AchievementToastProps
         {/* Icon */}
         <div className="relative">
           <div className="w-14 h-14 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center text-2xl shadow-inner">
-            {achievement.icon}
+            {badge.icon}
           </div>
           {/* Glow effect */}
           <div className="absolute inset-0 rounded-full bg-accent/30 blur-xl -z-10" />
@@ -38,8 +38,10 @@ export function AchievementToast({ achievement, onClose }: AchievementToastProps
         <div className="flex-1">
           <div className="flex items-start justify-between mb-1">
             <div>
-              <h4 className="font-bold text-lg mb-0.5">Achievement Unlocked!</h4>
-              <div className="text-sm font-medium text-white/90">{achievement.name}</div>
+              <h4 className="font-bold text-lg mb-0.5">Badge Unlocked!</h4>
+              <div className="text-sm font-medium text-white/90">
+                {badge.name}
+              </div>
             </div>
             <button
               onClick={() => {
@@ -52,7 +54,7 @@ export function AchievementToast({ achievement, onClose }: AchievementToastProps
               <X size={16} aria-hidden="true" />
             </button>
           </div>
-          <p className="text-xs text-white/80">{achievement.description}</p>
+          <p className="text-xs text-white/80">{badge.description}</p>
         </div>
 
         {/* Trophy icon decoration */}

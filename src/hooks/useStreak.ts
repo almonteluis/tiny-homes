@@ -1,6 +1,12 @@
 import { useCallback, useEffect } from 'react';
 import { useStreakStore } from '../stores/streakStore';
-import { getTodayString, isToday, isYesterday, isSameDay } from '../utils/timeUtils';
+
+/**
+ * Helper to get today's date string
+ */
+const getTodayString = (): string => {
+  return new Date().toISOString().split('T')[0];
+};
 
 /**
  * Hook for managing user streak and daily challenges
@@ -9,10 +15,10 @@ export function useStreak() {
   const {
     currentStreak,
     longestStreak,
-    lastPlayedDate,
-    streakFreezes,
-    dailyChallenge,
     lastLoginDate,
+    freezeInventory,
+    hasFrozen,
+    dailyChallenge,
     updateStreak,
     useStreakFreeze,
     addStreakFreeze,
@@ -20,70 +26,56 @@ export function useStreak() {
     completeDailyChallenge,
   } = useStreakStore();
 
-  // Update streak on mount if needed
+  // Update streak on mount/effect
   useEffect(() => {
-    const today = getTodayString();
-
-    // Check if streak should be updated
-    if (lastPlayedDate !== today) {
-      // If last played was yesterday, increment streak
-      // If last played was today, do nothing
-      // If last played was before yesterday, reset streak (unless freeze is used)
-      if (lastPlayedDate && isYesterday(lastPlayedDate)) {
-        updateStreak(); // This will increment
-      } else if (!lastPlayedDate || (!isToday(lastPlayedDate) && !isYesterday(lastPlayedDate))) {
-        // Streak broken - this will reset to 1
-        if (lastPlayedDate && !isSameDay(lastPlayedDate, new Date())) {
-          updateStreak();
-        }
-      }
-    }
-
+    // Attempt update logic (handled by store)
+    updateStreak();
+    
     // Generate today's challenge if needed
     checkAndGenerateChallenge();
-  }, [lastPlayedDate, updateStreak, checkAndGenerateChallenge]);
+  }, [updateStreak, checkAndGenerateChallenge]);
 
   /**
    * Check if streak is in danger (not played today/yesterday)
+   * With new logic, "danger" means we haven't logged in today.
+   * If we played yesterday, we are safe but need to play today to extend.
    */
   const isStreakInDanger = useCallback(() => {
-    if (!lastPlayedDate || currentStreak === 0) return false;
+    if (!lastLoginDate || currentStreak === 0) return false;
     const today = getTodayString();
-    const yesterday = new Date();
-    yesterday.setDate(yesterday.getDate() - 1);
-    const yesterdayString = yesterday.toISOString().split('T')[0];
-
-    return lastPlayedDate !== today && lastPlayedDate !== yesterdayString;
-  }, [lastPlayedDate, currentStreak]);
+    
+    // If we haven't logged in today, and we have a streak, we should encourage playing.
+    return lastLoginDate.split('T')[0] !== today;
+  }, [lastLoginDate, currentStreak]);
 
   /**
    * Get the number of days until streak is lost
+   * In new system, we just check gap.
    */
   const getDaysUntilLost = useCallback(() => {
-    if (!lastPlayedDate) return 0;
+    if (!lastLoginDate) return 0;
 
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    const lastPlayed = new Date(lastPlayedDate);
+    const lastPlayed = new Date(lastLoginDate);
     lastPlayed.setHours(0, 0, 0, 0);
-
+ 
     const diffTime = today.getTime() - lastPlayed.getTime();
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
 
-    // If played today or yesterday, streak is safe
+    // If played today (0) or yesterday (1), streak is safe
     if (diffDays <= 1) return -1; // Safe
-
-    // Otherwise, streak is already broken unless freeze is used
-    return 0;
-  }, [lastPlayedDate]);
+    return 0; // Lost (unless frozen)
+  }, [lastLoginDate]);
 
   /**
    * Check if user can play today without losing streak
+   * (Always true, but useful for UI state: "You've already played today")
    */
   const canPlayToday = useCallback(() => {
     const today = getTodayString();
-    return lastPlayedDate !== today;
-  }, [lastPlayedDate]);
+    return lastLoginDate?.split('T')[0] !== today;
+  }, [lastLoginDate]);
 
   /**
    * Get streak status message
@@ -92,33 +84,35 @@ export function useStreak() {
     if (currentStreak === 0) {
       return { message: 'Start your streak today!', type: 'neutral' as const };
     }
+    
+    const today = getTodayString();
+    const lastLogin = lastLoginDate?.split('T')[0];
 
-    if (isToday(lastPlayedDate || '')) {
-      return {
-        message: `${currentStreak} day streak! Keep it up!`,
-        type: 'success' as const,
-      };
+    if (lastLogin === today) {
+       if (hasFrozen) {
+          return {
+            message: 'Streak saved by a freeze!',
+            type: 'warning' as const
+          };
+       }
+       return {
+         message: `${currentStreak} day streak! Keep it up!`,
+         type: 'success' as const,
+       };
     }
 
-    if (isYesterday(lastPlayedDate || '')) {
+    if (freezeInventory > 0) {
       return {
-        message: `Play today to extend your ${currentStreak} day streak!`,
+        message: `Play today! You have ${freezeInventory} streak freeze(s).`,
         type: 'warning' as const,
       };
     }
 
-    if (streakFreezes > 0) {
-      return {
-        message: 'Use a streak freeze to save your progress!',
-        type: 'danger' as const,
-      };
-    }
-
     return {
-      message: 'Start a new streak today!',
-      type: 'neutral' as const,
+      message: 'Play today to extend your streak!',
+      type: 'danger' as const,
     };
-  }, [currentStreak, lastPlayedDate, streakFreezes]);
+  }, [currentStreak, lastLoginDate, freezeInventory, hasFrozen]);
 
   /**
    * Get milestone rewards for streak
@@ -154,18 +148,20 @@ export function useStreak() {
    */
   const isDailyChallengeAvailable = useCallback(() => {
     if (!dailyChallenge) return false;
-    return !dailyChallenge.completed && isToday(dailyChallenge.date);
+    // Check if challenge date matches today (based on ID or logic)
+    // Actually we just check completion status for current active challenge
+    return !dailyChallenge.isCompleted;
   }, [dailyChallenge]);
 
   return {
     // State
     currentStreak,
     longestStreak,
-    lastPlayedDate,
-    streakFreezes,
+    lastLoginDate, // Renamed from lastPlayedDate
+    freezeInventory, // Renamed from streakFreezes
     dailyChallenge,
-    lastLoginDate,
-
+    hasFrozen, // New
+    
     // Computed
     isStreakInDanger: isStreakInDanger(),
     daysUntilLost: getDaysUntilLost(),

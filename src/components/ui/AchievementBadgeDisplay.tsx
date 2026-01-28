@@ -1,8 +1,9 @@
-import { useState } from 'react';
-import { Trophy, Lock, Sparkles } from 'lucide-react';
-import { motion } from 'framer-motion';
-import { useAchievementStore } from '../../stores/achievementStore';
-import { useXPStore, LEVEL_DEFINITIONS } from '../../stores/xpStore';
+import { useState } from "react";
+import { Trophy, Lock, Sparkles } from "lucide-react";
+import { motion } from "framer-motion";
+import { useAchievementStore } from "../../stores/achievementStore";
+import { useXPStore } from "../../stores/xpStore";
+import { PROGRESSION_CONFIG } from "../../constants/progression";
 
 interface AchievementBadgeDisplayProps {
   className?: string;
@@ -11,45 +12,50 @@ interface AchievementBadgeDisplayProps {
 }
 
 export function AchievementBadgeDisplay({
-  className = '',
+  className = "",
   compact = false,
   maxDisplay = 5,
 }: AchievementBadgeDisplayProps) {
-  const achievements = useAchievementStore((s) => s.achievements);
-  const { currentLevel, totalXP } = useXPStore();
+  const badges = useAchievementStore((s) => s.badges);
+  const { currentLevelId, totalXP } = useXPStore();
 
-  const unlockedAchievements = achievements.filter((a) => a.unlocked);
-  const lockedAchievements = achievements.filter((a) => !a.unlocked);
-  const displayAchievements = compact
-    ? unlockedAchievements.slice(0, maxDisplay)
-    : achievements.slice(0, maxDisplay);
+  const unlockedBadges = badges.filter((a) => a.unlocked);
+  const lockedBadges = badges.filter((a) => !a.unlocked);
+  const displayBadges = compact
+    ? unlockedBadges.slice(0, maxDisplay)
+    : badges.slice(0, maxDisplay);
 
-  const currentLevelDef = LEVEL_DEFINITIONS.find((l) => l.level === currentLevel);
+  const currentIdx = PROGRESSION_CONFIG.levels.findIndex(
+    (l) => l.id === currentLevelId,
+  );
+  const currentLevelDef = PROGRESSION_CONFIG.levels[currentIdx];
 
   if (compact) {
     return (
       <div className={`flex items-center gap-1.5 ${className}`}>
-        {unlockedAchievements.length > 0 ? (
+        {unlockedBadges.length > 0 ? (
           <div className="flex -space-x-2">
-            {unlockedAchievements.slice(0, 4).map((achievement, index) => (
+            {unlockedBadges.slice(0, 4).map((badge, index) => (
               <div
-                key={achievement.id}
+                key={badge.id}
                 className="w-7 h-7 rounded-full bg-gradient-to-br from-primary to-accent border-2 border-[#F8F6F1] flex items-center justify-center text-xs shadow-sm"
                 style={{ zIndex: 4 - index }}
               >
-                {achievement.icon}
+                {/* For real implementation, we might want to render an icon or just a placeholder if it's a string URL.
+                    The current Badge type has 'icon' as a string. Assuming emoji for now as per config. */}
+                {badge.icon}
               </div>
             ))}
-            {unlockedAchievements.length > 4 && (
+            {unlockedBadges.length > 4 && (
               <div className="w-7 h-7 rounded-full bg-primary/10 border-2 border-[#F8F6F1] flex items-center justify-center text-[9px] font-bold text-primary">
-                +{unlockedAchievements.length - 4}
+                +{unlockedBadges.length - 4}
               </div>
             )}
           </div>
         ) : (
           <div className="flex items-center gap-1.5 text-primary/40">
             <Lock size={14} />
-            <span className="text-xs">No achievements yet</span>
+            <span className="text-xs">No badges yet</span>
           </div>
         )}
       </div>
@@ -74,13 +80,13 @@ export function AchievementBadgeDisplay({
           </div>
           <div>
             <span className="text-[8px] font-mono font-bold uppercase tracking-wider text-primary/40">
-              Achievements
+              Badges
             </span>
             <div className="flex items-baseline gap-1">
               <span className="text-sm font-bold text-primary">
-                {unlockedAchievements.length}
+                {unlockedBadges.length}
               </span>
-              <span className="text-xs text-primary/40">/ {achievements.length}</span>
+              <span className="text-xs text-primary/40">/ {badges.length}</span>
             </div>
           </div>
         </div>
@@ -88,19 +94,22 @@ export function AchievementBadgeDisplay({
         {/* Level indicator */}
         <div className="flex items-center gap-1.5 bg-primary/10 rounded-lg px-2 py-1">
           <Sparkles size={12} className="text-primary" />
-          <span className="text-[10px] font-bold text-primary">Level {currentLevel}</span>
+          <span className="text-[10px] font-bold text-primary">
+            Level {currentIdx + 1}
+          </span>
         </div>
       </div>
 
       {/* Progress bar to next level */}
-      {currentLevelDef && currentLevel < 7 && (
+      {currentLevelDef && currentIdx < 4 && (
         <div className="mb-4">
           <div className="flex justify-between mb-1">
             <span className="text-[9px] font-mono text-primary/30">
               {currentLevelDef.title}
             </span>
             <span className="text-[9px] font-mono text-primary/30">
-              {totalXP} / {LEVEL_DEFINITIONS[currentLevel]?.xpRequired || 2500} XP
+              {totalXP} / {currentLevelDef.unlockRequirement.xpNeeded || 2500}{" "}
+              XP
             </span>
           </div>
           <div className="h-1.5 bg-primary/10 rounded-full overflow-hidden">
@@ -108,8 +117,10 @@ export function AchievementBadgeDisplay({
               className="h-full bg-gradient-to-r from-primary to-accent transition-all duration-500 rounded-full"
               style={{
                 width: `${Math.min(
-                  (totalXP / (LEVEL_DEFINITIONS[currentLevel]?.xpRequired || 2500)) * 100,
-                  100
+                  (totalXP /
+                    (currentLevelDef.unlockRequirement.xpNeeded || 2500)) *
+                    100,
+                  100,
                 )}%`,
               }}
             />
@@ -119,9 +130,9 @@ export function AchievementBadgeDisplay({
 
       {/* Badge grid */}
       <div className="grid grid-cols-5 gap-2">
-        {displayAchievements.map((achievement, index) => (
+        {displayBadges.map((badge, index) => (
           <motion.div
-            key={achievement.id}
+            key={badge.id}
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ delay: index * 0.05 }}
@@ -131,14 +142,15 @@ export function AchievementBadgeDisplay({
               className={`
                 aspect-square rounded-xl flex items-center justify-center text-2xl
                 transition-all duration-300
-                ${achievement.unlocked
-                  ? 'bg-gradient-to-br from-primary to-accent shadow-lg'
-                  : 'bg-primary/5 border border-primary/10'
+                ${
+                  badge.unlocked
+                    ? "bg-gradient-to-br from-primary to-accent shadow-lg"
+                    : "bg-primary/5 border border-primary/10"
                 }
               `}
             >
-              {achievement.unlocked ? (
-                achievement.icon
+              {badge.unlocked ? (
+                badge.icon
               ) : (
                 <Lock size={18} className="text-primary/20" />
               )}
@@ -146,14 +158,18 @@ export function AchievementBadgeDisplay({
 
             {/* Tooltip */}
             <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-3 py-2 bg-primary/95 backdrop-blur-sm rounded-xl opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10">
-              <div className="text-white text-xs font-semibold">{achievement.name}</div>
-              <div className="text-white/70 text-[9px]">{achievement.description}</div>
+              <div className="text-white text-xs font-semibold">
+                {badge.name}
+              </div>
+              <div className="text-white/70 text-[9px]">
+                {badge.description}
+              </div>
               {/* Arrow */}
               <div className="absolute top-full left-1/2 -translate-x-1/2 -mt-1 border-4 border-transparent border-t-primary/95" />
             </div>
 
             {/* Unlocked indicator */}
-            {achievement.unlocked && (
+            {badge.unlocked && (
               <div className="absolute -top-1 -right-1 w-4 h-4 bg-accent rounded-full border-2 border-[#F8F6F1] flex items-center justify-center">
                 <Sparkles size={8} className="text-white" />
               </div>
@@ -162,18 +178,20 @@ export function AchievementBadgeDisplay({
         ))}
 
         {/* More indicator */}
-        {achievements.length > maxDisplay && (
+        {badges.length > maxDisplay && (
           <div className="aspect-square rounded-xl bg-primary/5 border border-primary/10 flex items-center justify-center">
-            <span className="text-xs font-bold text-primary/40">+{achievements.length - maxDisplay}</span>
+            <span className="text-xs font-bold text-primary/40">
+              +{badges.length - maxDisplay}
+            </span>
           </div>
         )}
       </div>
 
       {/* Achievement hint */}
-      {unlockedAchievements.length === 0 && (
+      {unlockedBadges.length === 0 && (
         <div className="mt-4 text-center">
           <p className="text-[10px] text-primary/40">
-            Complete designs and challenges to unlock achievements!
+            Complete designs and challenges to unlock badges!
           </p>
         </div>
       )}

@@ -1,6 +1,6 @@
-import { memo } from 'react';
-import { Flame, Snowflake } from 'lucide-react';
-import { useStreakStore } from '../../stores/streakStore';
+import { memo } from "react";
+import { Flame, Snowflake } from "lucide-react";
+import { useStreakStore } from "../../stores/streakStore";
 
 interface StreakDisplayProps {
   className?: string;
@@ -9,19 +9,19 @@ interface StreakDisplayProps {
 }
 
 export const StreakDisplay = memo(function StreakDisplay({
-  className = '',
+  className = "",
   showLabel = true,
   compact = false,
 }: StreakDisplayProps) {
-  const { currentStreak, streakFreezes } = useStreakStore();
+  const { currentStreak, freezeInventory: streakFreezes } = useStreakStore();
 
   if (currentStreak === 0 && !compact) {
     return null;
   }
 
   // Terracotta color for active streak, gray for none
-  const streakColor = currentStreak > 0 ? '#C67B4E' : '#9CA3AF';
-  const freezeColor = '#3B82F6';
+  const streakColor = currentStreak > 0 ? "#C67B4E" : "#9CA3AF";
+  const freezeColor = "#3B82F6";
 
   if (compact) {
     return (
@@ -32,7 +32,10 @@ export const StreakDisplay = memo(function StreakDisplay({
             <div className="absolute -top-1 -right-1 w-2 h-2 bg-accent rounded-full animate-pulse" />
           )}
         </div>
-        <span className="text-sm font-bold tabular-nums" style={{ color: streakColor }}>
+        <span
+          className="text-sm font-bold tabular-nums"
+          style={{ color: streakColor }}
+        >
           {currentStreak}
         </span>
       </div>
@@ -96,7 +99,10 @@ export const StreakDisplay = memo(function StreakDisplay({
       {streakFreezes > 0 && (
         <div className="ml-1 flex items-center gap-0.5 bg-blue-50/80 px-1.5 py-0.5 rounded-lg">
           <Snowflake size={10} style={{ color: freezeColor }} />
-          <span className="text-[9px] font-bold tabular-nums" style={{ color: freezeColor }}>
+          <span
+            className="text-[9px] font-bold tabular-nums"
+            style={{ color: freezeColor }}
+          >
             {streakFreezes}
           </span>
         </div>

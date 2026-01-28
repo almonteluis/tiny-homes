@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 import type { Room } from '../types';
+import { useXPStore } from './xpStore';
+import { useAchievementStore } from './achievementStore';
 
 export interface MathQuestion {
   id: string;
@@ -202,6 +204,14 @@ export const useQuestionStore = create<QuestionStore>((set, get) => ({
       currentChallenge: completedChallenge,
       challengeHistory: [...challengeHistory, completedChallenge],
     });
+
+    // Progression Integration
+    const score = completedChallenge.score;
+    // Award 50 XP base + 10 XP per correct answer
+    const xpEarned = 50 + (score * 10);
+    
+    useXPStore.getState().addXP(xpEarned, 'Challenge Complete');
+    useAchievementStore.getState().incrementStat('levelsCompletedCount');
   },
 
   resetChallenge: () => {

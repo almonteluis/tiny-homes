@@ -1,23 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-
-export interface LevelDefinition {
-  level: number;
-  title: string;
-  xpRequired: number;
-  badgeIcon: string;
-  color: string;
-}
-
-export const LEVEL_DEFINITIONS: LevelDefinition[] = [
-  { level: 1, title: 'Apprentice', xpRequired: 0, badgeIcon: '🏗️', color: '#6B7B6B' },
-  { level: 2, title: 'Junior Designer', xpRequired: 100, badgeIcon: '📐', color: '#7B8B7B' },
-  { level: 3, title: 'Designer', xpRequired: 300, badgeIcon: '🏠', color: '#4A7C59' },
-  { level: 4, title: 'Senior Designer', xpRequired: 600, badgeIcon: '🏛️', color: '#2D5A3D' },
-  { level: 5, title: 'Master Builder', xpRequired: 1000, badgeIcon: '🏰', color: '#C67B4E' },
-  { level: 6, title: 'Architect', xpRequired: 1500, badgeIcon: '📜', color: '#8B5A2B' },
-  { level: 7, title: 'Grandmaster', xpRequired: 2500, badgeIcon: '👑', color: '#D4AF37' },
-];
+import { PROGRESSION_CONFIG } from '../constants/progression';
+import { LevelConstraint } from '../types/progression';
 
 export interface XPReward {
   id: string;
@@ -28,58 +12,72 @@ export interface XPReward {
 
 interface XPState {
   totalXP: number;
-  currentLevel: number;
+  currentLevelId: string;
   xpInCurrentLevel: number;
   xpToNextLevel: number;
   recentRewards: XPReward[];
   levelUpAnimation: boolean;
+  unlockedLevelIds: string[];
 }
 
 interface XPStore extends XPState {
   addXP: (amount: number, source: string) => void;
-  getLevelForXP: (xp: number) => number;
+  getLevelForXP: (xp: number) => string;
   resetXP: () => void;
   dismissLevelUpAnimation: () => void;
+  getCurrentLevelConstraints: () => LevelConstraint;
+  isLevelUnlocked: (levelId: string) => boolean;
 }
 
-const getLevelForXP = (xp: number): number => {
-  for (let i = LEVEL_DEFINITIONS.length - 1; i >= 0; i--) {
-    if (xp >= LEVEL_DEFINITIONS[i].xpRequired) {
-      return LEVEL_DEFINITIONS[i].level;
+const getLevelForXP = (xp: number): string => {
+  // Find the highest level where xpNeeded <= xp
+  // Sort levels by xpNeeded desc to find the highest one first
+  const reversedLevels = [...PROGRESSION_CONFIG.levels].sort((a, b) => b.unlockRequirement.xpNeeded - a.unlockRequirement.xpNeeded);
+  
+  for (const level of reversedLevels) {
+    if (xp >= level.unlockRequirement.xpNeeded) {
+      return level.id;
     }
   }
-  return 1;
+  return PROGRESSION_CONFIG.levels[0].id;
 };
 
-const getXpInCurrentLevel = (xp: number, level: number): number => {
-  const currentLevelDef = LEVEL_DEFINITIONS.find((l) => l.level === level);
+const getXpInCurrentLevel = (xp: number, levelId: string): number => {
+  const currentLevelDef = PROGRESSION_CONFIG.levels.find((l) => l.id === levelId);
   if (!currentLevelDef) return xp;
-  return xp - currentLevelDef.xpRequired;
+  return xp - currentLevelDef.unlockRequirement.xpNeeded;
 };
 
-const getXpToNextLevel = (level: number): number => {
-  const nextLevelDef = LEVEL_DEFINITIONS.find((l) => l.level === level + 1);
-  if (!nextLevelDef) return 0;
-  const currentLevelDef = LEVEL_DEFINITIONS.find((l) => l.level === level);
-  if (!currentLevelDef) return nextLevelDef.xpRequired;
-  return nextLevelDef.xpRequired - currentLevelDef.xpRequired;
+const getXpToNextLevel = (levelId: string): number => {
+  const currentIndex = PROGRESSION_CONFIG.levels.findIndex((l) => l.id === levelId);
+  if (currentIndex === -1 || currentIndex === PROGRESSION_CONFIG.levels.length - 1) return 0; // Max level
+  
+  const currentLevelDef = PROGRESSION_CONFIG.levels[currentIndex];
+  const nextLevelDef = PROGRESSION_CONFIG.levels[currentIndex + 1];
+  
+  return nextLevelDef.unlockRequirement.xpNeeded - currentLevelDef.unlockRequirement.xpNeeded;
 };
 
 export const useXPStore = create<XPStore>()(
   persist(
     (set, get) => ({
       totalXP: 0,
-      currentLevel: 1,
+      currentLevelId: 'lvl_01',
       xpInCurrentLevel: 0,
-      xpToNextLevel: 100,
+      xpToNextLevel: 500, // Based on config
       recentRewards: [],
       levelUpAnimation: false,
+      unlockedLevelIds: ['lvl_01'],
 
       addXP: (amount, source) => {
         const state = get();
         const newTotalXP = state.totalXP + amount;
-        const newLevel = getLevelForXP(newTotalXP);
-        const wasLevelUp = newLevel > state.currentLevel;
+        const newLevelId = getLevelForXP(newTotalXP);
+        
+        // Check if we actually leveled up based on ID change
+        const currentLevelIndex = PROGRESSION_CONFIG.levels.findIndex(l => l.id === state.currentLevelId);
+        const newLevelIndex = PROGRESSION_CONFIG.levels.findIndex(l => l.id === newLevelId);
+        const wasLevelUp = newLevelIndex > currentLevelIndex;
 
         const reward: XPReward = {
           id: `xp-${Date.now()}-${Math.random()}`,
@@ -88,34 +86,54 @@ export const useXPStore = create<XPStore>()(
           timestamp: Date.now(),
         };
 
+        const unlockedLevelIds = state.unlockedLevelIds;
+        if (wasLevelUp && !unlockedLevelIds.includes(newLevelId)) {
+             unlockedLevelIds.push(newLevelId);
+        }
+
         set({
           totalXP: newTotalXP,
-          currentLevel: newLevel,
-          xpInCurrentLevel: getXpInCurrentLevel(newTotalXP, newLevel),
-          xpToNextLevel: getXpToNextLevel(newLevel),
+          currentLevelId: newLevelId,
+          xpInCurrentLevel: getXpInCurrentLevel(newTotalXP, newLevelId),
+          xpToNextLevel: getXpToNextLevel(newLevelId),
           recentRewards: [reward, ...state.recentRewards].slice(0, 10),
           levelUpAnimation: wasLevelUp,
+          unlockedLevelIds: [...unlockedLevelIds]
         });
       },
 
       getLevelForXP,
+      
       resetXP: () => {
         set({
           totalXP: 0,
-          currentLevel: 1,
+          currentLevelId: 'lvl_01',
           xpInCurrentLevel: 0,
-          xpToNextLevel: 100,
+          xpToNextLevel: 500,
           recentRewards: [],
           levelUpAnimation: false,
+          unlockedLevelIds: ['lvl_01']
         });
       },
+      
       dismissLevelUpAnimation: () => set({ levelUpAnimation: false }),
+      
+      getCurrentLevelConstraints: () => {
+        const state = get();
+        const currentLevel = PROGRESSION_CONFIG.levels.find(l => l.id === state.currentLevelId);
+        return currentLevel ? currentLevel.constraints : PROGRESSION_CONFIG.levels[0].constraints;
+      },
+
+      isLevelUnlocked: (levelId: string) => {
+         return get().unlockedLevelIds.includes(levelId);
+      }
     }),
     {
-      name: 'tiny-homes-xp',
+      name: 'tiny-homes-progression', // Changed storage key
       partialize: (state) => ({
         totalXP: state.totalXP,
-        currentLevel: state.currentLevel,
+        currentLevelId: state.currentLevelId,
+        unlockedLevelIds: state.unlockedLevelIds
       }),
     }
   )

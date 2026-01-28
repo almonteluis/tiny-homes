@@ -1,21 +1,25 @@
-import { Canvas } from '@react-three/fiber';
-import { OrbitControls, PerspectiveCamera } from '@react-three/drei';
-import { Suspense, useEffect, useRef, useMemo } from 'react';
-import { Grid } from './Grid';
-import { Furniture3D } from './Furniture3D';
-import { MathChallenge3D } from './MathChallenge3D';
-import { BlueprintLabels } from './BlueprintLabels';
-import { BusShell } from './BusShell';
-import { useDesignStore } from '../../stores/designStore';
-import { useToolStore } from '../../stores/toolStore';
-import { useSelectionStore } from '../../stores/selectionStore';
-import { useAdaptiveQuality } from '../../hooks/useAdaptiveQuality';
-import { Compass } from 'lucide-react';
+import { Canvas } from "@react-three/fiber";
+import {
+  OrbitControls,
+  PerspectiveCamera,
+  Environment,
+} from "@react-three/drei";
+import { Suspense, useEffect, useRef, useMemo } from "react";
+import { Grid } from "./Grid";
+import { Furniture3D } from "./Furniture3D";
+import { MathChallenge3D } from "./MathChallenge3D";
+import { BlueprintLabels } from "./BlueprintLabels";
+import { BusShell } from "./BusShell";
+import { useDesignStore } from "../../stores/designStore";
+import { useToolStore } from "../../stores/toolStore";
+import { useSelectionStore } from "../../stores/selectionStore";
+import { useAdaptiveQuality } from "../../hooks/useAdaptiveQuality";
+import { Compass } from "lucide-react";
 
 // Haptic feedback helper
-const triggerHaptic = (type: 'light' | 'medium' | 'heavy' = 'light') => {
-  if ('vibrate' in navigator) {
-    const duration = type === 'light' ? 5 : type === 'medium' ? 10 : 15;
+const triggerHaptic = (type: "light" | "medium" | "heavy" = "light") => {
+  if ("vibrate" in navigator) {
+    const duration = type === "light" ? 5 : type === "medium" ? 10 : 15;
     navigator.vibrate(duration);
   }
 };
@@ -25,12 +29,54 @@ function ScaleMarker() {
   return (
     <div className="absolute bottom-4 left-4 opacity-40 pointer-events-none text-[#1E3A5F]">
       <svg viewBox="0 0 60 16" className="w-20 h-4">
-        <line x1="0" y1="8" x2="60" y2="8" stroke="currentColor" strokeWidth="1" />
-        <line x1="0" y1="3" x2="0" y2="13" stroke="currentColor" strokeWidth="1" />
-        <line x1="60" y1="3" x2="60" y2="13" stroke="currentColor" strokeWidth="1" />
-        <line x1="20" y1="5" x2="20" y2="11" stroke="currentColor" strokeWidth="0.5" />
-        <line x1="40" y1="5" x2="40" y2="11" stroke="currentColor" strokeWidth="0.5" />
-        <text x="30" y="22" textAnchor="middle" className="text-[6px] font-mono fill-current">1:50</text>
+        <line
+          x1="0"
+          y1="8"
+          x2="60"
+          y2="8"
+          stroke="currentColor"
+          strokeWidth="1"
+        />
+        <line
+          x1="0"
+          y1="3"
+          x2="0"
+          y2="13"
+          stroke="currentColor"
+          strokeWidth="1"
+        />
+        <line
+          x1="60"
+          y1="3"
+          x2="60"
+          y2="13"
+          stroke="currentColor"
+          strokeWidth="1"
+        />
+        <line
+          x1="20"
+          y1="5"
+          x2="20"
+          y2="11"
+          stroke="currentColor"
+          strokeWidth="0.5"
+        />
+        <line
+          x1="40"
+          y1="5"
+          x2="40"
+          y2="11"
+          stroke="currentColor"
+          strokeWidth="0.5"
+        />
+        <text
+          x="30"
+          y="22"
+          textAnchor="middle"
+          className="text-[6px] font-mono fill-current"
+        >
+          1:50
+        </text>
       </svg>
     </div>
   );
@@ -44,9 +90,12 @@ function SceneContent() {
   const quality = useAdaptiveQuality();
 
   // Shadow map size based on device quality
-  const shadowMapSize = useMemo(() => [quality.shadowMapSize, quality.shadowMapSize] as [number, number], [quality.shadowMapSize]);
+  const shadowMapSize = useMemo(
+    () => [quality.shadowMapSize, quality.shadowMapSize] as [number, number],
+    [quality.shadowMapSize],
+  );
 
-  const cameraEnabled = currentTool === 'select' && !isDragging;
+  const cameraEnabled = currentTool === "select" && !isDragging;
 
   // Touch gesture detection for haptic feedback
   useEffect(() => {
@@ -71,7 +120,7 @@ function SceneContent() {
         const dy = event.touches[0].clientY - event.touches[1].clientY;
         const currentDistance = Math.sqrt(dx * dx + dy * dy);
         if (Math.abs(currentDistance - lastPinchDistance) > 20) {
-          triggerHaptic('light');
+          triggerHaptic("light");
           lastPinchDistance = currentDistance;
         }
       }
@@ -79,19 +128,19 @@ function SceneContent() {
 
     const handleTouchEnd = () => {
       if (touchStartCount === 2) {
-        triggerHaptic('light');
+        triggerHaptic("light");
       }
     };
 
     const canvas = controls.domElement;
-    canvas.addEventListener('touchstart', handleTouchStart, { passive: true });
-    canvas.addEventListener('touchmove', handleTouchMove, { passive: true });
-    canvas.addEventListener('touchend', handleTouchEnd, { passive: true });
+    canvas.addEventListener("touchstart", handleTouchStart, { passive: true });
+    canvas.addEventListener("touchmove", handleTouchMove, { passive: true });
+    canvas.addEventListener("touchend", handleTouchEnd, { passive: true });
 
     return () => {
-      canvas.removeEventListener('touchstart', handleTouchStart);
-      canvas.removeEventListener('touchmove', handleTouchMove);
-      canvas.removeEventListener('touchend', handleTouchEnd);
+      canvas.removeEventListener("touchstart", handleTouchStart);
+      canvas.removeEventListener("touchmove", handleTouchMove);
+      canvas.removeEventListener("touchend", handleTouchEnd);
     };
   }, [cameraEnabled]);
 
@@ -128,7 +177,7 @@ function SceneContent() {
 
       <Suspense fallback={null}>
         {/* Bus shell renders before grid so translucent geometry appears behind opaque objects */}
-        {houseType === 'school-bus' && (
+        {houseType === "school-bus" && (
           <BusShell
             gridWidth={gridWidth}
             gridHeight={gridHeight}
@@ -141,9 +190,14 @@ function SceneContent() {
         ))}
         <MathChallenge3D />
         <BlueprintLabels />
+        <Environment preset="city" />
       </Suspense>
 
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[gridWidth / 2, -0.01, gridHeight / 2]} receiveShadow>
+      <mesh
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[gridWidth / 2, -0.01, gridHeight / 2]}
+        receiveShadow
+      >
         <planeGeometry args={[gridWidth + 4, gridHeight + 4]} />
         <shadowMaterial opacity={0.15} />
       </mesh>
@@ -155,33 +209,39 @@ export function Scene() {
   const quality = useAdaptiveQuality();
 
   // Memoize canvas settings based on quality
-  const canvasSettings = useMemo(() => ({
-    gl: {
-      antialias: quality.antialias,
-      alpha: true,
-      powerPreference: 'high-performance' as const,
-    },
-    dpr: quality.dpr,
-  }), [quality]);
+  const canvasSettings = useMemo(
+    () => ({
+      gl: {
+        antialias: quality.antialias,
+        alpha: true,
+        powerPreference: "high-performance" as const,
+      },
+      dpr: quality.dpr,
+    }),
+    [quality],
+  );
 
   return (
-    <div className="relative w-full h-full overflow-hidden" style={{
-      // Blueprint blue background
-      backgroundColor: '#1E3A5F',
-      backgroundImage: `
-        /* Major grid lines - blueprint style */
-        linear-gradient(rgba(255,255,255,0.08) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255,255,255,0.08) 1px, transparent 1px),
-        /* Minor grid lines */
-        linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px)
+    <div
+      className="relative w-full h-full overflow-hidden"
+      style={{
+        // Lego baseplate green or "playroom" style
+        backgroundColor: "#f0f4f8",
+        backgroundImage: `
+        radial-gradient(#e2e8f0 15%, transparent 16%),
+        radial-gradient(#e2e8f0 15%, transparent 16%)
       `,
-      backgroundSize: '20px 20px, 20px 20px, 4px 4px, 4px 4px'
-    }}>
+        backgroundSize: "20px 20px",
+        backgroundPosition: "0 0, 10px 10px",
+      }}
+    >
       {/* Paper texture overlay */}
-      <div className="absolute inset-0 opacity-[0.15] pointer-events-none" style={{
-        backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23noise)' opacity='0.5'/%3E%3C/svg%3E")`,
-      }} />
+      <div
+        className="absolute inset-0 opacity-[0.15] pointer-events-none"
+        style={{
+          backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23noise)' opacity='0.5'/%3E%3C/svg%3E")`,
+        }}
+      />
 
       {/* Corner markings - blueprint style */}
       <div className="absolute top-3 left-3 flex gap-0.5 opacity-30 pointer-events-none">
@@ -217,10 +277,7 @@ export function Scene() {
       </div>
 
       {/* Canvas */}
-      <Canvas
-        className="touch-none relative z-10"
-        {...canvasSettings}
-      >
+      <Canvas className="touch-none relative z-10" {...canvasSettings}>
         <SceneContent />
       </Canvas>
     </div>

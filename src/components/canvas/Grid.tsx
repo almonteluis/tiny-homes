@@ -1,17 +1,23 @@
-import { useRef, useMemo, useCallback } from 'react';
-import { ThreeEvent } from '@react-three/fiber';
-import * as THREE from 'three';
-import { useDesignStore } from '../../stores/designStore';
-import { useToolStore } from '../../stores/toolStore';
-import { useHistoryStore } from '../../stores/historyStore';
-import { useSelectionStore } from '../../stores/selectionStore';
-import { colors, wallColor, floorColor, blockedColor } from '../../constants/colors';
+import { useRef, useMemo, useCallback } from "react";
+import { ThreeEvent } from "@react-three/fiber";
+import * as THREE from "three";
+import { useDesignStore } from "../../stores/designStore";
+import { useToolStore } from "../../stores/toolStore";
+import { useHistoryStore } from "../../stores/historyStore";
+import { useSelectionStore } from "../../stores/selectionStore";
+import {
+  colors,
+  wallColor,
+  floorColor,
+  blockedColor,
+} from "../../constants/colors";
+import { LegoBrick } from "./LegoBrick";
 
 // Detect cells that are enclosed by walls (not reachable from grid edges)
 function findEnclosedCells(
   cells: Map<string, { type: string }>,
   gridWidth: number,
-  gridHeight: number
+  gridHeight: number,
 ): Set<string> {
   const reachableFromEdge = new Set<string>();
   const queue: [number, number][] = [];
@@ -19,11 +25,12 @@ function findEnclosedCells(
   // Start flood fill from all edge cells that aren't walls
   for (let x = 0; x < gridWidth; x++) {
     for (let y = 0; y < gridHeight; y++) {
-      const isEdge = x === 0 || x === gridWidth - 1 || y === 0 || y === gridHeight - 1;
+      const isEdge =
+        x === 0 || x === gridWidth - 1 || y === 0 || y === gridHeight - 1;
       if (isEdge) {
         const key = `${x},${y}`;
         const cell = cells.get(key);
-        if (cell?.type !== 'wall' && cell?.type !== 'blocked') {
+        if (cell?.type !== "wall" && cell?.type !== "blocked") {
           queue.push([x, y]);
           reachableFromEdge.add(key);
         }
@@ -46,7 +53,7 @@ function findEnclosedCells(
       const nKey = `${nx},${ny}`;
       if (reachableFromEdge.has(nKey)) continue;
       const nCell = cells.get(nKey);
-      if (nCell?.type !== 'wall' && nCell?.type !== 'blocked') {
+      if (nCell?.type !== "wall" && nCell?.type !== "blocked") {
         reachableFromEdge.add(nKey);
         queue.push([nx, ny]);
       }
@@ -59,7 +66,11 @@ function findEnclosedCells(
     for (let y = 0; y < gridHeight; y++) {
       const key = `${x},${y}`;
       const cell = cells.get(key);
-      if (cell?.type !== 'wall' && cell?.type !== 'blocked' && !reachableFromEdge.has(key)) {
+      if (
+        cell?.type !== "wall" &&
+        cell?.type !== "blocked" &&
+        !reachableFromEdge.has(key)
+      ) {
         enclosed.add(key);
       }
     }
@@ -103,8 +114,11 @@ export function Grid() {
               itemSize={3}
             />
           </bufferGeometry>
-          <lineBasicMaterial color={isMajor ? colors.gridMajor : colors.gridMinor} linewidth={1} />
-        </line>
+          <lineBasicMaterial
+            color={isMajor ? colors.gridMajor : colors.gridMinor}
+            linewidth={1}
+          />
+        </line>,
       );
     }
 
@@ -120,74 +134,92 @@ export function Grid() {
               itemSize={3}
             />
           </bufferGeometry>
-          <lineBasicMaterial color={isMajor ? colors.gridMajor : colors.gridMinor} linewidth={1} />
-        </line>
+          <lineBasicMaterial
+            color={isMajor ? colors.gridMajor : colors.gridMinor}
+            linewidth={1}
+          />
+        </line>,
       );
     }
 
     return lines;
   }, [gridWidth, gridHeight]);
 
-  const getCellFromPoint = useCallback((point: THREE.Vector3): [number, number] | null => {
-    const x = Math.floor(point.x);
-    const z = Math.floor(point.z);
-    if (x >= 0 && x < gridWidth && z >= 0 && z < gridHeight) {
-      return [x, z];
-    }
-    return null;
-  }, [gridWidth, gridHeight]);
+  const getCellFromPoint = useCallback(
+    (point: THREE.Vector3): [number, number] | null => {
+      const x = Math.floor(point.x);
+      const z = Math.floor(point.z);
+      if (x >= 0 && x < gridWidth && z >= 0 && z < gridHeight) {
+        return [x, z];
+      }
+      return null;
+    },
+    [gridWidth, gridHeight],
+  );
 
-  const handleCellAction = useCallback((x: number, y: number) => {
-    const key = `${x},${y}`;
-    if (key === lastPaintedCell.current) return;
-    lastPaintedCell.current = key;
+  const handleCellAction = useCallback(
+    (x: number, y: number) => {
+      const key = `${x},${y}`;
+      if (key === lastPaintedCell.current) return;
+      lastPaintedCell.current = key;
 
-    switch (currentTool) {
-      case 'wall':
-        setCell(x, y, 'wall');
-        break;
-      case 'erase':
-        clearCell(x, y);
-        break;
-      case 'fill':
-        fillRoom(x, y, roomColorIndex);
-        break;
-      case 'door':
-        setCell(x, y, 'door');
-        break;
-      case 'window':
-        setCell(x, y, 'window');
-        break;
-    }
-  }, [currentTool, roomColorIndex, setCell, clearCell, fillRoom]);
+      switch (currentTool) {
+        case "wall":
+          setCell(x, y, "wall");
+          break;
+        case "erase":
+          clearCell(x, y);
+          break;
+        case "fill":
+          fillRoom(x, y, roomColorIndex);
+          break;
+        case "door":
+          setCell(x, y, "door");
+          break;
+        case "window":
+          setCell(x, y, "window");
+          break;
+      }
+    },
+    [currentTool, roomColorIndex, setCell, clearCell, fillRoom],
+  );
 
-  const handlePointerDown = useCallback((e: ThreeEvent<PointerEvent>) => {
-    e.stopPropagation();
+  const handlePointerDown = useCallback(
+    (e: ThreeEvent<PointerEvent>) => {
+      e.stopPropagation();
 
-    // Clear furniture selection when clicking on grid
-    clearSelection();
+      // Clear furniture selection when clicking on grid
+      clearSelection();
 
-    isPainting.current = true;
-    lastPaintedCell.current = null;
-    pushState();
+      isPainting.current = true;
+      lastPaintedCell.current = null;
+      pushState();
 
-    const cell = getCellFromPoint(e.point);
-    if (cell) {
-      handleCellAction(cell[0], cell[1]);
-    }
-  }, [getCellFromPoint, handleCellAction, pushState, clearSelection]);
-
-  const handlePointerMove = useCallback((e: ThreeEvent<PointerEvent>) => {
-    const cell = getCellFromPoint(e.point);
-    if (cell) {
-      setHoveredCell(`${cell[0]},${cell[1]}`);
-      if (isPainting.current && (currentTool === 'wall' || currentTool === 'erase')) {
+      const cell = getCellFromPoint(e.point);
+      if (cell) {
         handleCellAction(cell[0], cell[1]);
       }
-    } else {
-      setHoveredCell(null);
-    }
-  }, [getCellFromPoint, currentTool, handleCellAction, setHoveredCell]);
+    },
+    [getCellFromPoint, handleCellAction, pushState, clearSelection],
+  );
+
+  const handlePointerMove = useCallback(
+    (e: ThreeEvent<PointerEvent>) => {
+      const cell = getCellFromPoint(e.point);
+      if (cell) {
+        setHoveredCell(`${cell[0]},${cell[1]}`);
+        if (
+          isPainting.current &&
+          (currentTool === "wall" || currentTool === "erase")
+        ) {
+          handleCellAction(cell[0], cell[1]);
+        }
+      } else {
+        setHoveredCell(null);
+      }
+    },
+    [getCellFromPoint, currentTool, handleCellAction, setHoveredCell],
+  );
 
   const handlePointerUp = useCallback(() => {
     isPainting.current = false;
@@ -203,43 +235,45 @@ export function Grid() {
   const cellMeshes = useMemo(() => {
     const meshes: JSX.Element[] = [];
     cells.forEach((cellData, key) => {
-      const [x, y] = key.split(',').map(Number);
+      const [x, y] = key.split(",").map(Number);
       let color = floorColor;
-      let height = 0.05;
+      let height = 0.2; // Floor plate height
+      let hasStuds = true;
 
       switch (cellData.type) {
-        case 'wall':
+        case "wall":
           color = wallColor;
-          height = 2;
+          height = 3; // Wall height in "bricks" roughly
+          hasStuds = true;
           break;
-        case 'floor':
+        case "floor":
           color = cellData.color || floorColor;
-          height = 0.05;
+          height = 0.2;
+          hasStuds = true;
           break;
-        case 'door':
-          color = '#8B4513';
-          height = 1.8;
-          break;
-        case 'window':
-          color = '#87CEEB';
-          height = 1;
-          break;
-        case 'blocked':
+        case "door":
+          // Doors will be handled by furniture usually, but if drawn on grid:
+          return;
+        case "window":
+          // Windows handled by furniture/wall modifiers
+          return;
+        case "blocked":
           color = blockedColor;
-          height = 0.3; // Slightly raised to show it's blocked
+          height = 0.2;
+          hasStuds = false;
           break;
       }
 
       meshes.push(
-        <mesh
+        <LegoBrick
           key={key}
-          position={[x + 0.5, height / 2, y + 0.5]}
-          castShadow
-          receiveShadow
-        >
-          <boxGeometry args={[0.98, height, 0.98]} />
-          <meshStandardMaterial color={color} />
-        </mesh>
+          position={[x + 0.5, 0, y + 0.5]}
+          width={1}
+          height={height}
+          depth={1}
+          color={color}
+          hasStuds={hasStuds}
+        />,
       );
     });
     return meshes;
@@ -248,11 +282,26 @@ export function Grid() {
   // Hover indicator
   const hoverMesh = useMemo(() => {
     if (!hoveredCell) return null;
-    const [x, y] = hoveredCell.split(',').map(Number);
+    const [x, y] = hoveredCell.split(",").map(Number);
+
+    if (currentTool === "wall") {
+      return (
+        <LegoBrick
+          position={[x + 0.5, 0, y + 0.5]}
+          width={1}
+          height={3} // Same height as actual wall
+          depth={1}
+          color={wallColor}
+          hasStuds={true}
+          transparent={true}
+          opacity={0.5}
+        />
+      );
+    }
 
     let hoverColor: string = colors.primary;
-    if (currentTool === 'erase') hoverColor = colors.danger;
-    if (currentTool === 'fill') hoverColor = colors.rooms[roomColorIndex];
+    if (currentTool === "erase") hoverColor = colors.danger;
+    if (currentTool === "fill") hoverColor = colors.rooms[roomColorIndex];
 
     return (
       <mesh position={[x + 0.5, 0.02, y + 0.5]} rotation={[-Math.PI / 2, 0, 0]}>
@@ -275,13 +324,13 @@ export function Grid() {
     // Check if these cells are already filled (have floor type with color)
     const unfilled = Array.from(enclosedCells).filter((key) => {
       const cell = cells.get(key);
-      return !cell || cell.type !== 'floor';
+      return !cell || cell.type !== "floor";
     });
 
     if (unfilled.length === 0) return null;
 
     return unfilled.map((key) => {
-      const [x, y] = key.split(',').map(Number);
+      const [x, y] = key.split(",").map(Number);
       return (
         <mesh
           key={`enclosed-${key}`}

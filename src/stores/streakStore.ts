@@ -4,6 +4,7 @@ import {
   DAILY_SYSTEM_CONFIG,
   StreakState,
   DailyChallenge,
+  ChallengeType,
 } from '../config/dailySystemConfig';
 
 
@@ -17,6 +18,7 @@ interface StreakStore extends StreakState {
   dailyChallenge: DailyChallenge | null;
   updateStreak: (loginOverride?: string) => void;
   completeDailyChallenge: () => DailyChallenge | null;
+  incrementChallengeProgress: (amount: number, type: ChallengeType, isAbsolute?: boolean) => { didComplete: boolean, currentProgress: number, target: number };
   useStreakFreeze: () => boolean;
   addStreakFreeze: (amount?: number) => void;
   checkAndGenerateChallenge: () => void;
@@ -110,13 +112,57 @@ export const useStreakStore = create<StreakStore>()(
       completeDailyChallenge: () => {
         const state = get();
         if (state.dailyChallenge && !state.dailyChallenge.isCompleted) {
-          const updatedChallenge = { ...state.dailyChallenge, isCompleted: true };
+          const updatedChallenge = { ...state.dailyChallenge, isCompleted: true, progress: state.dailyChallenge.target };
           set({
             dailyChallenge: updatedChallenge,
           });
           return updatedChallenge;
         }
         return null; // Already completed or no challenge
+      },
+
+      incrementChallengeProgress: (amount, type, isAbsolute = false) => {
+        const state = get();
+        const challenge = state.dailyChallenge;
+
+        if (!challenge || challenge.isCompleted || challenge.type !== type) {
+          return { didComplete: false, currentProgress: challenge?.progress || 0, target: challenge?.target || 0 };
+        }
+
+        // Calculate new progress: if absolute, use amount directly, else add
+        let newProgress = isAbsolute ? amount : (challenge.progress || 0) + amount;
+        
+        // Ensure we don't regress if using absolute? Depends. 
+        // For "Reach X bricks", we generally want max(current, new). 
+        // But if user deletes bricks, progress should probably go down? 
+        // "Place 100 bricks" usually means "Cumulative Placed", not "Have 100".
+        // But earlier we decided "Place at least 100 lego bricks in any design" implies having them.
+        // Let's assume monotonic for challenges unless specified.
+        // For simplicity: newProgress. 
+        
+        // Cap at target for display niceness, but logic works either way.
+        // Actually, let's keep it bounded.
+        newProgress = Math.min(newProgress, challenge.target);
+        const didComplete = newProgress >= challenge.target;
+        
+        // Optimization: Don't update if no change
+        if (newProgress === challenge.progress && !didComplete) {
+            return { didComplete: false, currentProgress: newProgress, target: challenge.target };
+        }
+
+        const updatedChallenge = { 
+          ...challenge, 
+          progress: newProgress,
+          isCompleted: didComplete 
+        };
+        
+        set({ dailyChallenge: updatedChallenge });
+        
+        return { 
+          didComplete, 
+          currentProgress: newProgress, 
+          target: challenge.target 
+        };
       },
 
       useStreakFreeze: () => {
@@ -134,8 +180,14 @@ export const useStreakStore = create<StreakStore>()(
         const state = get();
         const today = getTodayString();
 
-        // If no challenge, or challenge is from a previous day
-        if (!state.dailyChallenge || (state.dailyChallenge.id.split('_')[1] !== today && !state.dailyChallenge.id.startsWith('daily-'))) { 
+        // DEBUG LOGGING
+        console.log('[StreakStore] Checking Challenge:', { dailyChallenge: state.dailyChallenge, today });
+
+        // Force reset if not the forced challenge (DEBUGGING ONLY)
+        const isForced = state.dailyChallenge?.id.endsWith('-forced');
+        
+        // If no challenge, or challenge is from a previous day, OR (important) if we want to force the new test challenge
+        if (!state.dailyChallenge || (state.dailyChallenge.id.split('_')[1] !== today && !state.dailyChallenge.id.startsWith('daily-')) || !isForced) { 
            // Need a new challenge
            // Id logic in config is just 'ch_monday...', we need unique Daily IDs or recycled?
            // Let's pick one from pool based on Random or Day
@@ -143,17 +195,22 @@ export const useStreakStore = create<StreakStore>()(
            // Filter pool by day if specified, or pick random
            const pool = DAILY_SYSTEM_CONFIG.challengePool;
            
+
            // Simple random selection for now as per "randomized Daily Missions" request default
            // If we wanted day specific, we'd filter: pool.filter(c => c.dayOfWeek === undefined || c.dayOfWeek === dayOfWeek)
            
-           const randomIndex = Math.floor(Math.random() * pool.length);
-           const template = pool[randomIndex];
+           // DEBUG: Force 'Place 100 Bricks' challenge for user verification
+           // const randomIndex = Math.floor(Math.random() * pool.length);
+           // const template = pool[randomIndex];
+           
+           const template = pool.find(c => c.type === 'BRICK_PLACEMENT') || pool[0];
            
            // Create a concrete instance
            const newChallenge: DailyChallenge = {
              ...template,
-             id: `daily-${today}-${template.id}`, // Unique ID for today
-             isCompleted: false
+             id: `daily-${today}-${template.id}-forced-bricks`, // Unique ID for today
+             isCompleted: false,
+             progress: 0
            };
            
            set({ dailyChallenge: newChallenge });

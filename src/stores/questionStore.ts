@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { Room } from '../types';
 import { useXPStore } from './xpStore';
 import { useAchievementStore } from './achievementStore';
+import { useStreakStore } from './streakStore';
 
 export interface MathQuestion {
   id: string;
@@ -209,9 +210,33 @@ export const useQuestionStore = create<QuestionStore>((set, get) => ({
     const score = completedChallenge.score;
     // Award 50 XP base + 10 XP per correct answer
     const xpEarned = 50 + (score * 10);
-    
+
     useXPStore.getState().addXP(xpEarned, 'Challenge Complete');
     useAchievementStore.getState().incrementStat('levelsCompletedCount');
+
+    // Daily Challenge Verification: MATH_QUIZ
+    // Check if there's an active daily challenge for math quizzes
+    const streakStore = useStreakStore.getState();
+    const dailyChallenge = streakStore.dailyChallenge;
+
+    if (dailyChallenge && !dailyChallenge.isCompleted && dailyChallenge.type === 'MATH_QUIZ') {
+      // Increment progress with the number of correct answers (score)
+      const result = streakStore.incrementChallengeProgress(score, 'MATH_QUIZ', false);
+
+      console.log('[QuestionStore] MATH_QUIZ Challenge Progress:', {
+        score,
+        currentProgress: result.currentProgress,
+        target: result.target,
+        didComplete: result.didComplete
+      });
+
+      // If challenge is completed, award the daily challenge rewards
+      if (result.didComplete) {
+        useXPStore.getState().addXP(dailyChallenge.reward.xp, 'Daily Challenge Complete');
+        // TODO: Add currency when currency store is implemented
+        // useCurrencyStore?.getState()?.addCurrency(dailyChallenge.reward.currency, 'Daily Challenge');
+      }
+    }
   },
 
   resetChallenge: () => {

@@ -116,17 +116,20 @@ export function BottomBar({
   };
 
   return (
-    <div className="absolute bottom-20 sm:bottom-6 left-1/2 -translate-x-1/2 lg:bottom-6 z-10 select-none">
-      <div className="flex items-center gap-2">
-        {/* Challenge Button - Featured */}
-        <div className="relative group">
-          <button
-            onClick={() => {
-              onOpenMathChallenge();
-              triggerHaptic("medium");
-            }}
-            disabled={!canChallenge}
-            className={`
+    <>
+      <div className="absolute bottom-20 sm:bottom-6 left-1/2 -translate-x-1/2 lg:bottom-6 z-10 select-none">
+        <div className="flex items-center gap-2">
+          {/* Hint Button */}
+
+          {/* Challenge Button - Featured */}
+          <div className="relative group">
+            <button
+              onClick={() => {
+                onOpenMathChallenge();
+                triggerHaptic("medium");
+              }}
+              disabled={!canChallenge}
+              className={`
               relative flex items-center gap-2.5 px-5 py-3 rounded-2xl border-2 text-sm font-display font-bold uppercase tracking-wider
               transition-all duration-300 overflow-hidden shadow-lg
               ${
@@ -137,100 +140,103 @@ export function BottomBar({
                     : "bg-primary/10 text-primary/30 border-primary/10 cursor-not-allowed"
               }
             `}
-          >
-            {/* Animated shine for enabled state */}
-            {canChallenge && (
-              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700 ease-in-out" />
+            >
+              {/* Animated shine for enabled state */}
+              {canChallenge && (
+                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700 ease-in-out" />
+              )}
+
+              {/* Decorative sparkle */}
+              {canChallenge && <Sparkles size={12} className="animate-pulse" />}
+
+              {isOverBudget && hasRooms ? (
+                <AlertCircle size={16} className="animate-pulse" />
+              ) : (
+                <GraduationCap size={16} />
+              )}
+              <span>Challenge</span>
+            </button>
+
+            {/* Over budget tooltip */}
+            {isOverBudget && hasRooms && budgetCap && (
+              <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 px-3 py-2 bg-red-500 text-white text-xs font-medium rounded-xl shadow-xl opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap pointer-events-none">
+                <div className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 w-2 h-2 bg-red-500 rotate-45" />
+                Over budget! Stay under ${budgetCap.toLocaleString()}
+              </div>
             )}
+          </div>
 
-            {/* Decorative sparkle */}
-            {canChallenge && <Sparkles size={12} className="animate-pulse" />}
-
-            {isOverBudget && hasRooms ? (
-              <AlertCircle size={16} className="animate-pulse" />
-            ) : (
-              <GraduationCap size={16} />
-            )}
-            <span>Challenge</span>
-          </button>
-
-          {/* Over budget tooltip */}
-          {isOverBudget && hasRooms && budgetCap && (
-            <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 px-3 py-2 bg-red-500 text-white text-xs font-medium rounded-xl shadow-xl opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap pointer-events-none">
-              <div className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 w-2 h-2 bg-red-500 rotate-45" />
-              Over budget! Stay under ${budgetCap.toLocaleString()}
-            </div>
-          )}
-        </div>
-
-        {/* Action Bar - Desktop */}
-        <div className="hidden lg:flex bg-surface/90 backdrop-blur-xl border border-white/40 rounded-2xl overflow-hidden divide-x divide-primary/10 shadow-xl shadow-primary/5">
-          <ActionButton
-            icon={Calculator}
-            label={null}
-            onClick={() => {
-              onOpenQuestionCreator();
-              triggerHaptic("light");
-            }}
-            disabled={!hasRooms}
-            showTooltip
-            tooltipText="Create Question"
-          />
-
-          {onOpenSaveLoad && (
+          {/* Action Bar - Desktop */}
+          <div className="hidden lg:flex bg-surface/90 backdrop-blur-xl border border-white/40 rounded-2xl overflow-hidden divide-x divide-primary/10 shadow-xl shadow-primary/5">
             <ActionButton
-              icon={lastSaveStatus === "saved" ? Trophy : Save}
-              label={lastSaveStatus === "saved" ? "Saved!" : null}
-              onClick={() => {
-                if (onQuickSave) {
-                  onQuickSave();
-                } else {
-                  onOpenSaveLoad();
-                }
-                triggerHaptic("light");
-              }}
-              showTooltip
-              tooltipText={onQuickSave ? "Quick save (Ctrl+S)" : "Save / Load"}
-            />
-          )}
-
-          <ActionButton
-            icon={Users}
-            label="Partner"
-            onClick={() => triggerHaptic("light")}
-            showTooltip
-            tooltipText="Find building partner"
-          />
-
-          {onOpenAchievements && (
-            <ActionButton
-              icon={Trophy}
+              icon={Calculator}
               label={null}
               onClick={() => {
-                onOpenAchievements();
+                onOpenQuestionCreator();
                 triggerHaptic("light");
               }}
+              disabled={!hasRooms}
               showTooltip
-              tooltipText="Achievements"
+              tooltipText="Create Question"
             />
-          )}
 
-          <ActionButton
-            icon={Download}
-            label={null}
-            onClick={handleExport}
-            showTooltip
-            tooltipText="Export design"
-          />
+            {onOpenSaveLoad && (
+              <ActionButton
+                icon={lastSaveStatus === "saved" ? Trophy : Save}
+                label={lastSaveStatus === "saved" ? "Saved!" : null}
+                onClick={() => {
+                  if (onQuickSave) {
+                    onQuickSave();
+                  } else {
+                    onOpenSaveLoad();
+                  }
+                  triggerHaptic("light");
+                }}
+                showTooltip
+                tooltipText={
+                  onQuickSave ? "Quick save (Ctrl+S)" : "Save / Load"
+                }
+              />
+            )}
+
+            <ActionButton
+              icon={Users}
+              label="Partner"
+              onClick={() => triggerHaptic("light")}
+              showTooltip
+              tooltipText="Find building partner"
+            />
+
+            {onOpenAchievements && (
+              <ActionButton
+                icon={Trophy}
+                label={null}
+                onClick={() => {
+                  onOpenAchievements();
+                  triggerHaptic("light");
+                }}
+                showTooltip
+                tooltipText="Achievements"
+              />
+            )}
+
+            <ActionButton
+              icon={Download}
+              label={null}
+              onClick={handleExport}
+              showTooltip
+              tooltipText="Export design"
+            />
+          </div>
+        </div>
+
+        {/* Corner accent dots - architectural detail */}
+        <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 flex items-center gap-1.5 opacity-30">
+          <div className="w-1 h-1 rounded-full bg-primary" />
+          <div className="w-1 h-1 rounded-full bg-primary" />
+          <div className="w-1 h-1 rounded-full bg-primary" />
         </div>
       </div>
-
-      {/* Corner accent dots - architectural detail */}
-      <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 flex items-center gap-1.5 opacity-30">
-        <div className="w-1 h-1 rounded-full bg-primary" />
-        <div className="w-1 h-1 rounded-full bg-primary" />
-        <div className="w-1 h-1 rounded-full bg-primary" />
-      </div>
-    </div>
+    </>
   );
 }

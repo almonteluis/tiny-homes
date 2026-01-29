@@ -117,6 +117,47 @@ export const PROGRESSION_CONFIG = {
       trigger: { type: 'EVENT_COUNT', threshold: 5 }, // Assuming 5 distinct level IDs completed
       xpValue: 1000,
       icon: '🌿'
+    },
+    // === SCAFFOLDED CHALLENGES BADGES ===
+    {
+      id: "bdg_guided_master",
+      name: "Guided Master",
+      description: "Complete all guided practice challenges.",
+      trigger: { type: 'EVENT_COUNT', threshold: 2 },
+      xpValue: 200,
+      icon: '📚'
+    },
+    {
+      id: "bdg_fading_master",
+      name: "Fading Master",
+      description: "Complete all fading support challenges.",
+      trigger: { type: 'EVENT_COUNT', threshold: 2 },
+      xpValue: 400,
+      icon: '🌗'
+    },
+    {
+      id: "bdg_independent_master",
+      name: "Independent Master",
+      description: "Complete all independent mastery challenges.",
+      trigger: { type: 'EVENT_COUNT', threshold: 2 },
+      xpValue: 600,
+      icon: '🏆'
+    },
+    {
+      id: "bdg_no_hints_needed",
+      name: "No Hints Needed",
+      description: "Complete 3 challenges without using any hints.",
+      trigger: { type: 'EVENT_COUNT', threshold: 3 },
+      xpValue: 500,
+      icon: '🧠'
+    },
+    {
+      id: "bdg_perfect_proficiency",
+      name: "Perfect Proficiency",
+      description: "Achieve 100% proficiency on any challenge.",
+      trigger: { type: 'EVENT_COUNT', threshold: 1 },
+      xpValue: 300,
+      icon: '💯'
     }
   ] as Badge[]
 };

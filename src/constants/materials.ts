@@ -1,8 +1,8 @@
 import type { FurnitureType } from '../types';
 
 // Material pricing constants
-export const FLOORING_RATE = 2;  // $/sq ft
-export const WALL_RATE = 5;      // $/linear ft
+export const FLOORING_RATE = 0.5;  // $/sq ft
+export const WALL_RATE = 0.75;     // $/linear ft
 
 // Furniture pricing by type
 export const FURNITURE_PRICES: Record<FurnitureType, number> = {

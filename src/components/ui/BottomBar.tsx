@@ -7,6 +7,7 @@ import {
   AlertCircle,
   Sparkles,
   Trophy,
+  Target,
 } from "lucide-react";
 import { useState } from "react";
 import { useDesignStore } from "../../stores/designStore";
@@ -28,6 +29,7 @@ interface BottomBarProps {
   onOpenMathChallenge: () => void;
   onOpenSaveLoad?: () => void;
   onOpenAchievements?: () => void;
+  onOpenChallenges?: () => void;
   onQuickSave?: () => void;
   lastSaveStatus?: "idle" | "saving" | "saved";
 }
@@ -92,6 +94,7 @@ export function BottomBar({
   onOpenMathChallenge,
   onOpenSaveLoad,
   onOpenAchievements,
+  onOpenChallenges,
   onQuickSave,
   lastSaveStatus = "idle",
 }: BottomBarProps) {
@@ -228,6 +231,19 @@ export function BottomBar({
                 }}
                 showTooltip
                 tooltipText="Achievements"
+              />
+            )}
+
+            {onOpenChallenges && (
+              <ActionButton
+                icon={Target}
+                label={null}
+                onClick={() => {
+                  onOpenChallenges();
+                  triggerHaptic("light");
+                }}
+                showTooltip
+                tooltipText="Scaffolded Challenges"
               />
             )}
 

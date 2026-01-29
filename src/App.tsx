@@ -32,6 +32,11 @@ import { useXPActions } from "./hooks/useXPActions";
 import { useStreak } from "./hooks/useStreak";
 import { useChallengeVerification } from "./hooks/useChallengeVerification";
 import { JuiceProvider } from "./components/providers/JuiceProvider";
+// === SCAFFOLDED CHALLENGES IMPORTS ===
+import { ScaffoldedChallengeModal } from "./components/ui/ScaffoldedChallengeModal";
+import { ChallengeList } from "./components/ui/ChallengeList";
+import { ObjectiveTracker } from "./components/ui/ObjectiveTracker";
+import { useScaffoldingStore as _useScaffoldingStore } from "./stores/scaffoldingStore";
 
 // Transition variants for consistent animations
 const transitionVariants = {
@@ -201,6 +206,10 @@ function CanvasScreen() {
     "idle" | "saving" | "saved"
   >("idle");
 
+  // === SCAFFOLDED CHALLENGES STATE ===
+  const [isChallengeListOpen, setIsChallengeListOpen] = useState(false);
+  // const activeChallenge = useScaffoldingStore((s) => s.getActiveChallenge());
+
   const { notification, clearNotification } = useAchievementStore();
   const { toast: challengeToast, clearToast: clearChallengeToast } =
     useChallengeToastStore();
@@ -282,6 +291,7 @@ function CanvasScreen() {
         onOpenMathChallenge={() => setIsMathChallengeOpen(true)}
         onOpenSaveLoad={() => setIsSaveLoadOpen(true)}
         onOpenAchievements={() => setIsAchievementPanelOpen(true)}
+        onOpenChallenges={() => setIsChallengeListOpen(true)}
         onQuickSave={performAutoSave}
         lastSaveStatus={lastSaveStatus}
       />
@@ -328,6 +338,48 @@ function CanvasScreen() {
 
       {/* Room Type Selector - appears when enclosed room is detected */}
       <RoomTypeSelector />
+
+      {/* === SCAFFOLDED CHALLENGES COMPONENTS === */}
+
+      {/* ObjectiveTracker - shows during active challenge */}
+      <ObjectiveTracker />
+
+      {/* Scaffolded Challenge Modal - shown when new challenge is available */}
+      <ScaffoldedChallengeModal />
+
+      {/* Challenge List - browse all challenges */}
+      <AnimatePresence>
+        {isChallengeListOpen && (
+          <>
+            {/* Backdrop */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 bg-black/30 backdrop-blur-sm z-50"
+              onClick={() => setIsChallengeListOpen(false)}
+            />
+            {/* Modal */}
+            <div className="fixed inset-0 flex items-center justify-center z-50 p-4 pointer-events-none">
+              <motion.div
+                initial={{ opacity: 0, scale: 0.9, y: 20 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.9, y: 20 }}
+                transition={{ type: 'spring', stiffness: 300, damping: 25 }}
+                className="pointer-events-auto w-full max-w-lg"
+              >
+                <ChallengeList
+                  onClose={() => setIsChallengeListOpen(false)}
+                  onSelectChallenge={(_challengeId) => {
+                    setIsChallengeListOpen(false);
+                    // Modal will auto-show via ScaffoldedChallengeModal
+                  }}
+                />
+              </motion.div>
+            </div>
+          </>
+        )}
+      </AnimatePresence>
     </motion.div>
   );
 }

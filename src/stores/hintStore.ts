@@ -15,6 +15,8 @@ interface HintState {
   totalHintsUsed: number;
   lastHintUsedAt: number | null;
   totalHintCostsUsed: number; // Total money spent on hints (tracked separately)
+  // Scaffolding challenges hint tracking
+  challengeHintsUsed: number; // Hints used during scaffolded challenges
 }
 
 interface HintStore extends HintState {
@@ -23,6 +25,9 @@ interface HintStore extends HintState {
   addFreeHints: (count: number) => void;
   resetHints: () => void;
   getTotalHintExpense: () => number;
+  // Challenge-specific hint methods
+  useChallengeHint: () => boolean;
+  resetChallengeHints: () => void;
 }
 
 export const useHintStore = create<HintStore>()(
@@ -32,6 +37,7 @@ export const useHintStore = create<HintStore>()(
       totalHintsUsed: 0,
       lastHintUsedAt: null,
       totalHintCostsUsed: 0,
+      challengeHintsUsed: 0,
 
       useHint: () => {
         const state = get();
@@ -79,11 +85,32 @@ export const useHintStore = create<HintStore>()(
           totalHintsUsed: 0,
           lastHintUsedAt: null,
           totalHintCostsUsed: 0,
+          challengeHintsUsed: 0,
         });
       },
 
       getTotalHintExpense: () => {
         return get().totalHintCostsUsed;
+      },
+
+      // Use a hint during scaffolded challenges
+      useChallengeHint: () => {
+        const state = get();
+        if (state.availableHints > 0) {
+          set({
+            availableHints: state.availableHints - 1,
+            totalHintsUsed: state.totalHintsUsed + 1,
+            lastHintUsedAt: Date.now(),
+            challengeHintsUsed: state.challengeHintsUsed + 1,
+          });
+          return true;
+        }
+        return false;
+      },
+
+      // Reset challenge-specific hint counter (when starting a new challenge)
+      resetChallengeHints: () => {
+        set({ challengeHintsUsed: 0 });
       },
     }),
     {
@@ -93,6 +120,7 @@ export const useHintStore = create<HintStore>()(
         totalHintsUsed: state.totalHintsUsed,
         lastHintUsedAt: state.lastHintUsedAt,
         totalHintCostsUsed: state.totalHintCostsUsed,
+        challengeHintsUsed: state.challengeHintsUsed,
       }),
     }
   )

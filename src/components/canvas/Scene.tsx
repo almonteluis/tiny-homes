@@ -93,6 +93,7 @@ function JuiceParticles() {
     position: [number, number, number];
     count: number;
     spread: number;
+    size: number;
     color?: string;
   }>>([]);
 
@@ -103,6 +104,7 @@ function JuiceParticles() {
       let particleType: "burst" | "confetti" | "trail" = "burst";
       let count = 15;
       let spread = 1.5;
+      let size = 0.2;
       let color: string | undefined;
 
       switch (effect) {
@@ -110,11 +112,13 @@ function JuiceParticles() {
           particleType = "burst";
           count = 15;
           spread = 1.5;
+          size = 0.2;
           break;
         case "delete_item":
           particleType = "burst";
           count = 10;
           spread = 1.0;
+          size = 0.15;
           color = "#DC2626"; // Red for deletion
           break;
         case "confetti":
@@ -123,19 +127,27 @@ function JuiceParticles() {
           particleType = "confetti";
           count = 50;
           spread = 3;
+          size = 0.18;
           break;
         case "success":
           particleType = "burst";
           count = 25;
           spread = 2;
+          size = 0.22;
           color = "#2D5A3D"; // Green
+          break;
+        case "room_created":
+          particleType = "confetti";
+          count = 60;
+          spread = 4;
+          size = 0.25;
           break;
         default:
           return; // No particles for other effects
       }
 
       const key = Date.now();
-      setParticles((prev) => [...prev, { key, type: particleType, position, count, spread, color }]);
+      setParticles((prev) => [...prev, { key, type: particleType, position, count, spread, size, color }]);
 
       // Remove particle after animation
       setTimeout(() => {
@@ -156,7 +168,7 @@ function JuiceParticles() {
           count={p.count}
           spread={p.spread}
           lifetime={1.5}
-          size={0.08}
+          size={p.size}
           color={p.color}
         />
       ))}

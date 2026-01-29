@@ -1,10 +1,12 @@
-import { useRef, useMemo, useCallback } from "react";
+import { useRef, useMemo, useCallback, useEffect } from "react";
 import { ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import { useDesignStore } from "../../stores/designStore";
 import { useToolStore } from "../../stores/toolStore";
 import { useHistoryStore } from "../../stores/historyStore";
 import { useSelectionStore } from "../../stores/selectionStore";
+import { useRoomTypeSelectorStore } from "../../stores/roomTypeSelectorStore";
+import { useJuice } from "../../hooks/useJuice";
 import {
   colors,
   wallColor,
@@ -12,7 +14,6 @@ import {
   blockedColor,
 } from "../../constants/colors";
 import { LegoBrick } from "./LegoBrick";
-import { useJuice } from "../../hooks/useJuice";
 
 // Detect cells that are enclosed by walls (not reachable from grid edges)
 function findEnclosedCells(
@@ -95,9 +96,57 @@ export function Grid() {
   const { currentTool, roomColorIndex } = useToolStore();
   const { pushState } = useHistoryStore();
   const { clearSelection } = useSelectionStore();
+  const { openSelector: openRoomTypeSelector } = useRoomTypeSelectorStore();
+  const { trigger } = useJuice();
 
   const isPainting = useRef(false);
   const lastPaintedCell = useRef<string | null>(null);
+  const processingEnclosedRef = useRef(false);
+
+  // Track enclosed cells to detect when a new room is formed
+  const prevEnclosedRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    const enclosedCells = findEnclosedCells(cells, gridWidth, gridHeight);
+    const prevEnclosed = prevEnclosedRef.current;
+
+    // Check if we have a new enclosed area (that wasn't enclosed before)
+    const newEnclosedCells = Array.from(enclosedCells).filter(
+      (key) => !prevEnclosed.has(key)
+    );
+
+    // If we have new enclosed cells and they form a contiguous region, trigger room creation
+    if (newEnclosedCells.length > 0 && !processingEnclosedRef.current) {
+      // Calculate center of the enclosed area
+      const coords = newEnclosedCells.map((key) => key.split(',').map(Number));
+      const centerX =
+        coords.reduce((sum, [x]) => sum + x, 0) / coords.length;
+      const centerY =
+        coords.reduce((sum, [, y]) => sum + y, 0) / coords.length;
+
+      // Check if these cells already belong to a room
+      const belongsToExistingRoom = newEnclosedCells.some((key) => {
+        const cell = cells.get(key);
+        return cell?.roomId;
+      });
+
+      // Only trigger if this is a new enclosed area (not already a room)
+      if (!belongsToExistingRoom) {
+        processingEnclosedRef.current = true;
+        const roomId = `room_${Date.now()}`;
+
+        // Trigger big particle burst and open selector
+        trigger('room_created', [centerX, 0.5, centerY]);
+
+        setTimeout(() => {
+          openRoomTypeSelector(roomId, [centerX, centerY]);
+          processingEnclosedRef.current = false;
+        }, 300);
+      }
+    }
+
+    prevEnclosedRef.current = enclosedCells;
+  }, [cells, gridWidth, gridHeight, openRoomTypeSelector, trigger]);
 
   const gridLines = useMemo(() => {
     const lines: JSX.Element[] = [];
@@ -157,8 +206,6 @@ export function Grid() {
     },
     [gridWidth, gridHeight],
   );
-
-  const { trigger } = useJuice();
 
   const handleCellAction = useCallback(
     (x: number, y: number) => {

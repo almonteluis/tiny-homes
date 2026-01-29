@@ -4,16 +4,18 @@ import {
   PerspectiveCamera,
   Environment,
 } from "@react-three/drei";
-import { Suspense, useEffect, useRef, useMemo } from "react";
+import { Suspense, useEffect, useRef, useMemo, useState } from "react";
 import { Grid } from "./Grid";
 import { Furniture3D } from "./Furniture3D";
 import { MathChallenge3D } from "./MathChallenge3D";
 import { BlueprintLabels } from "./BlueprintLabels";
 import { BusShell } from "./BusShell";
+import { Particles } from "./Particles";
 import { useDesignStore } from "../../stores/designStore";
 import { useToolStore } from "../../stores/toolStore";
 import { useSelectionStore } from "../../stores/selectionStore";
 import { useAdaptiveQuality } from "../../hooks/useAdaptiveQuality";
+import { useJuice } from "../../hooks/useJuice";
 import { Compass } from "lucide-react";
 
 // Haptic feedback helper
@@ -79,6 +81,86 @@ function ScaleMarker() {
         </text>
       </svg>
     </div>
+  );
+}
+
+// Particle system that listens to juice events
+function JuiceParticles() {
+  const { subscribe } = useJuice();
+  const [particles, setParticles] = useState<Array<{
+    key: number;
+    type: "burst" | "confetti" | "trail";
+    position: [number, number, number];
+    count: number;
+    spread: number;
+    color?: string;
+  }>>([]);
+
+  useEffect(() => {
+    const unsubscribe = subscribe((effect, position) => {
+      if (!position) return; // Only render particles with positions
+
+      let particleType: "burst" | "confetti" | "trail" = "burst";
+      let count = 15;
+      let spread = 1.5;
+      let color: string | undefined;
+
+      switch (effect) {
+        case "place_item":
+          particleType = "burst";
+          count = 15;
+          spread = 1.5;
+          break;
+        case "delete_item":
+          particleType = "burst";
+          count = 10;
+          spread = 1.0;
+          color = "#DC2626"; // Red for deletion
+          break;
+        case "confetti":
+        case "achievement":
+        case "level_up":
+          particleType = "confetti";
+          count = 50;
+          spread = 3;
+          break;
+        case "success":
+          particleType = "burst";
+          count = 25;
+          spread = 2;
+          color = "#2D5A3D"; // Green
+          break;
+        default:
+          return; // No particles for other effects
+      }
+
+      const key = Date.now();
+      setParticles((prev) => [...prev, { key, type: particleType, position, count, spread, color }]);
+
+      // Remove particle after animation
+      setTimeout(() => {
+        setParticles((prev) => prev.filter((p) => p.key !== key));
+      }, 2000);
+    });
+
+    return unsubscribe;
+  }, [subscribe]);
+
+  return (
+    <>
+      {particles.map((p) => (
+        <Particles
+          key={p.key}
+          type={p.type}
+          position={p.position}
+          count={p.count}
+          spread={p.spread}
+          lifetime={1.5}
+          size={0.08}
+          color={p.color}
+        />
+      ))}
+    </>
   );
 }
 
@@ -191,6 +273,9 @@ function SceneContent() {
         <MathChallenge3D />
         <BlueprintLabels />
         <Environment preset="city" />
+
+        {/* Particle effects for juice events */}
+        <JuiceParticles />
       </Suspense>
 
       <mesh

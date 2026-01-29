@@ -22,6 +22,12 @@ import { ColorPanel } from "./ColorPanel";
 import type { Tool } from "../../types";
 import { colors } from "../../constants/colors";
 import type { OnboardingStep } from "../../stores/gameStateStore";
+import { useJuice } from "../../hooks/useJuice";
+
+interface ToolbarProps {
+  onQuickSave?: () => void;
+  lastSaveStatus?: "idle" | "saving" | "saved";
+}
 
 interface ToolButtonProps {
   tool: Tool;
@@ -31,11 +37,7 @@ interface ToolButtonProps {
   isHighlighted?: boolean;
   onClick: () => void;
   showIndicator?: React.ReactNode;
-}
-
-interface ToolbarProps {
-  onQuickSave?: () => void;
-  lastSaveStatus?: "idle" | "saving" | "saved";
+  onHover: () => void;
 }
 
 function ToolButton({
@@ -45,10 +47,12 @@ function ToolButton({
   isHighlighted,
   onClick,
   showIndicator,
+  onHover,
 }: ToolButtonProps) {
   return (
     <button
       onClick={onClick}
+      onMouseEnter={onHover}
       className={`
         relative group w-10 sm:w-11 h-9 sm:h-10 flex items-center justify-center
         transition-all duration-200 ease-out cursor-pointer
@@ -69,11 +73,13 @@ function ToolButton({
       </div>
 
       {/* Label - hide on smaller screens, show on hover */}
-      <span className={`
+      <span
+        className={`
         hidden sm:inline-block ml-2 text-[8px] sm:text-[9px] font-display tracking-wide
         transition-all duration-200
         ${isActive ? "font-bold opacity-100" : "font-medium opacity-50 group-hover:opacity-80"}
-      `}>
+      `}
+      >
         {label}
       </span>
 
@@ -87,10 +93,14 @@ function ToolButton({
   );
 }
 
-export function Toolbar({ onQuickSave, lastSaveStatus = "idle" }: ToolbarProps) {
+export function Toolbar({
+  onQuickSave,
+  lastSaveStatus = "idle",
+}: ToolbarProps) {
   const { currentTool, setTool, roomColorIndex } = useToolStore();
   const { undo, redo, canUndo, canRedo } = useHistoryStore();
   const { pauseGame, onboardingStep } = useGameStateStore();
+  const { trigger } = useJuice();
 
   const getHighlightedTool = (step: OnboardingStep): Tool | null => {
     switch (step) {
@@ -185,7 +195,9 @@ export function Toolbar({ onQuickSave, lastSaveStatus = "idle" }: ToolbarProps) 
         <div className="bg-[#F8F6F1]/95 backdrop-blur-sm border border-[#E8E4DA] rounded-sm overflow-hidden shadow-lg">
           {/* Tool tray header */}
           <div className="flex items-center justify-between px-2.5 py-1 border-b border-[#E8E4DA]/30 bg-[#F0ECE6]/50">
-            <span className="text-[7px] font-mono font-bold text-primary/40 uppercase tracking-widest">Tools</span>
+            <span className="text-[7px] font-mono font-bold text-primary/40 uppercase tracking-widest">
+              Tools
+            </span>
             <PencilRuler size={8} className="text-primary/20" strokeWidth={2} />
           </div>
 
@@ -200,6 +212,7 @@ export function Toolbar({ onQuickSave, lastSaveStatus = "idle" }: ToolbarProps) 
                 isActive={currentTool === tool}
                 isHighlighted={highlightedTool === tool}
                 onClick={() => handleToolClick(tool)}
+                onHover={() => trigger("hover")}
                 showIndicator={indicator}
               />
             ))}
@@ -209,7 +222,9 @@ export function Toolbar({ onQuickSave, lastSaveStatus = "idle" }: ToolbarProps) 
         {/* Action tools - Helper panel */}
         <div className="bg-[#F8F6F1]/95 backdrop-blur-sm border border-[#E8E4DA] rounded-sm overflow-hidden shadow-lg">
           <div className="flex items-center justify-between px-2.5 py-1 border-b border-[#E8E4DA]/30 bg-[#F0ECE6]/50">
-            <span className="text-[7px] font-mono font-bold text-primary/40 uppercase tracking-widest">Actions</span>
+            <span className="text-[7px] font-mono font-bold text-primary/40 uppercase tracking-widest">
+              Actions
+            </span>
           </div>
 
           <div className="p-1.5 flex flex-col gap-1">
@@ -220,9 +235,10 @@ export function Toolbar({ onQuickSave, lastSaveStatus = "idle" }: ToolbarProps) 
                 className={`
                   flex-1 h-7 sm:h-8 flex items-center justify-center
                   transition-all duration-150 rounded-sm border
-                  ${canUndo()
-                    ? "text-primary/70 hover:bg-[#2D5A3D]/10 hover:text-primary border-[#E8E4DA]/40 hover:border-[#2D5A3D]/30"
-                    : "text-primary/20 cursor-not-allowed border-[#E8E4DA]/20"
+                  ${
+                    canUndo()
+                      ? "text-primary/70 hover:bg-[#2D5A3D]/10 hover:text-primary border-[#E8E4DA]/40 hover:border-[#2D5A3D]/30"
+                      : "text-primary/20 cursor-not-allowed border-[#E8E4DA]/20"
                   }
                 `}
                 aria-label="Undo"
@@ -236,9 +252,10 @@ export function Toolbar({ onQuickSave, lastSaveStatus = "idle" }: ToolbarProps) 
                 className={`
                   flex-1 h-7 sm:h-8 flex items-center justify-center
                   transition-all duration-150 rounded-sm border
-                  ${canRedo()
-                    ? "text-primary/70 hover:bg-[#2D5A3D]/10 hover:text-primary border-[#E8E4DA]/40 hover:border-[#2D5A3D]/30"
-                    : "text-primary/20 cursor-not-allowed border-[#E8E4DA]/20"
+                  ${
+                    canRedo()
+                      ? "text-primary/70 hover:bg-[#2D5A3D]/10 hover:text-primary border-[#E8E4DA]/40 hover:border-[#2D5A3D]/30"
+                      : "text-primary/20 cursor-not-allowed border-[#E8E4DA]/20"
                   }
                 `}
                 aria-label="Redo"
@@ -252,9 +269,10 @@ export function Toolbar({ onQuickSave, lastSaveStatus = "idle" }: ToolbarProps) 
                 onClick={onQuickSave}
                 className={`
                   flex-1 h-7 sm:h-8 flex items-center justify-center transition-all duration-150 rounded-sm border
-                  ${lastSaveStatus === "saved"
-                    ? "text-[#2D5A3D] bg-[#2D5A3D]/10 border-[#2D5A3D]/30"
-                    : "text-primary/70 hover:bg-[#2D5A3D]/10 hover:text-primary border-[#E8E4DA]/40 hover:border-[#2D5A3D]/30"
+                  ${
+                    lastSaveStatus === "saved"
+                      ? "text-[#2D5A3D] bg-[#2D5A3D]/10 border-[#2D5A3D]/30"
+                      : "text-primary/70 hover:bg-[#2D5A3D]/10 hover:text-primary border-[#E8E4DA]/40 hover:border-[#2D5A3D]/30"
                   }
                 `}
                 aria-label="Save design"

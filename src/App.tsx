@@ -1,4 +1,4 @@
-import { useState, lazy, Suspense } from "react";
+import { useState, lazy, Suspense, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useGameStateStore } from "./stores/gameStateStore";
 import { Menu } from "./components/ui/Menu";
@@ -30,6 +30,7 @@ import { useDesignStore } from "./stores/designStore";
 import { useXPActions } from "./hooks/useXPActions";
 import { useStreak } from "./hooks/useStreak";
 import { useChallengeVerification } from "./hooks/useChallengeVerification";
+import { JuiceProvider } from "./components/providers/JuiceProvider";
 
 // Transition variants for consistent animations
 const transitionVariants = {
@@ -200,7 +201,8 @@ function CanvasScreen() {
   >("idle");
 
   const { notification, clearNotification } = useAchievementStore();
-  const { toast: challengeToast, clearToast: clearChallengeToast } = useChallengeToastStore();
+  const { toast: challengeToast, clearToast: clearChallengeToast } =
+    useChallengeToastStore();
   const { awardDailyChallenge } = useXPActions();
 
   const handleQuestionCreated = () => {
@@ -260,11 +262,17 @@ function CanvasScreen() {
       <BudgetCard />
 
       <nav className="hidden lg:block" aria-label="Design tools">
-        <Toolbar onQuickSave={performAutoSave} lastSaveStatus={lastSaveStatus} />
+        <Toolbar
+          onQuickSave={performAutoSave}
+          lastSaveStatus={lastSaveStatus}
+        />
       </nav>
 
       <div className="lg:hidden">
-        <MobileToolbar onQuickSave={performAutoSave} lastSaveStatus={lastSaveStatus} />
+        <MobileToolbar
+          onQuickSave={performAutoSave}
+          lastSaveStatus={lastSaveStatus}
+        />
       </div>
 
       <ControlsHint />
@@ -323,9 +331,6 @@ function CanvasScreen() {
 function App() {
   const { gameState } = useGameStateStore();
 
-  // Initialize streak system
-  useStreak();
-
   // Local state for tracking current selection step
   const [pendingHouseType, setPendingHouseType] = useState<HouseType | null>(
     null,
@@ -352,62 +357,72 @@ function App() {
   };
 
   return (
-    <div className="w-full h-full relative overflow-hidden">
-      {/* Animated Progress Indicator */}
-      <AnimatePresence>
-        {(gameState === "menu" || showTemplate) && (
-          <motion.div
-            key="progress"
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            className="fixed top-0 left-0 right-0 z-50 flex justify-center py-3 pointer-events-none"
-            style={{
-              background:
-                "linear-gradient(to bottom, rgba(30, 58, 138, 0.95) 0%, transparent 100%)",
-            }}
-          >
-            <div className="flex items-center gap-6">
-              <ProgressStep
-                step={1}
-                current={showTemplate ? 2 : 1}
-                label="Structure"
-              />
-              <div className="w-12 h-px bg-white/20" />
-              <ProgressStep
-                step={2}
-                current={showTemplate ? 2 : 1}
-                label="Layout"
-              />
-              <div className="w-12 h-px bg-white/20" />
-              <ProgressStep
-                step={3}
-                current={gameState === "playing" ? 3 : 1}
-                label="Design"
-              />
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+    <JuiceProvider>
+      <StreakInitializer>
+        <div className="w-full h-full relative overflow-hidden">
+          {/* Animated Progress Indicator */}
+          <AnimatePresence>
+            {(gameState === "menu" || showTemplate) && (
+              <motion.div
+                key="progress"
+                initial={{ opacity: 0, y: -20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -20 }}
+                className="fixed top-0 left-0 right-0 z-50 flex justify-center py-3 pointer-events-none"
+                style={{
+                  background:
+                    "linear-gradient(to bottom, rgba(30, 58, 138, 0.95) 0%, transparent 100%)",
+                }}
+              >
+                <div className="flex items-center gap-6">
+                  <ProgressStep
+                    step={1}
+                    current={showTemplate ? 2 : 1}
+                    label="Structure"
+                  />
+                  <div className="w-12 h-px bg-white/20" />
+                  <ProgressStep
+                    step={2}
+                    current={showTemplate ? 2 : 1}
+                    label="Layout"
+                  />
+                  <div className="w-12 h-px bg-white/20" />
+                  <ProgressStep
+                    step={3}
+                    current={gameState === "playing" ? 3 : 1}
+                    label="Design"
+                  />
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
-      {/* Animated Screen Transitions */}
-      <AnimatePresence mode="wait">
-        {gameState === "menu" && !showTemplate && (
-          <HouseTypeScreen onNext={handleSelectHouse} />
-        )}
+          {/* Animated Screen Transitions */}
+          <AnimatePresence mode="wait">
+            {gameState === "menu" && !showTemplate && (
+              <HouseTypeScreen onNext={handleSelectHouse} />
+            )}
 
-        {gameState === "menu" && showTemplate && (
-          <TemplateScreen
-            onBack={handleBackToHouses}
-            onNext={handleSelectTemplate}
-            selectedHouseType={pendingHouseType}
-          />
-        )}
+            {gameState === "menu" && showTemplate && (
+              <TemplateScreen
+                onBack={handleBackToHouses}
+                onNext={handleSelectTemplate}
+                selectedHouseType={pendingHouseType}
+              />
+            )}
 
-        {gameState === "playing" && <CanvasScreen />}
-      </AnimatePresence>
-    </div>
+            {gameState === "playing" && <CanvasScreen />}
+          </AnimatePresence>
+        </div>
+      </StreakInitializer>
+    </JuiceProvider>
   );
+}
+
+// Wrapper component to initialize streak within JuiceProvider
+function StreakInitializer({ children }: { children: ReactNode }) {
+  useStreak();
+  return <>{children}</>;
 }
 
 export default App;

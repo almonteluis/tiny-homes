@@ -12,6 +12,7 @@ import {
   blockedColor,
 } from "../../constants/colors";
 import { LegoBrick } from "./LegoBrick";
+import { useJuice } from "../../hooks/useJuice";
 
 // Detect cells that are enclosed by walls (not reachable from grid edges)
 function findEnclosedCells(
@@ -157,6 +158,8 @@ export function Grid() {
     [gridWidth, gridHeight],
   );
 
+  const { trigger } = useJuice();
+
   const handleCellAction = useCallback(
     (x: number, y: number) => {
       const key = `${x},${y}`;
@@ -166,22 +169,27 @@ export function Grid() {
       switch (currentTool) {
         case "wall":
           setCell(x, y, "wall");
+          trigger("place_item", [x, 0, y]);
           break;
         case "erase":
           clearCell(x, y);
+          trigger("delete_item", [x, 0, y]);
           break;
         case "fill":
           fillRoom(x, y, roomColorIndex);
+          trigger("success", [x, 0, y]); // Use success/confetti for filling a room?
           break;
         case "door":
           setCell(x, y, "door");
+          trigger("place_item", [x, 0, y]);
           break;
         case "window":
           setCell(x, y, "window");
+          trigger("place_item", [x, 0, y]);
           break;
       }
     },
-    [currentTool, roomColorIndex, setCell, clearCell, fillRoom],
+    [currentTool, roomColorIndex, setCell, clearCell, fillRoom, trigger],
   );
 
   const handlePointerDown = useCallback(

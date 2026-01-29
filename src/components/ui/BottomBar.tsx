@@ -98,6 +98,7 @@ export function BottomBar({
   const { rooms, houseType, cells, furniture, doors, windows } =
     useDesignStore();
   const { isOverBudget, budgetCap } = useBudgetCalculation();
+  const [isHintModalOpen, setIsHintModalOpen] = useState(false);
 
   const [isHintModalOpen, setIsHintModalOpen] = useState(false);
 

@@ -1,0 +1,185 @@
+npm WARN exec The following package was not found and will be installed: ts-prune@0.10.3
+src/constants/colors.ts:25 - doorColor
+src/constants/colors.ts:26 - windowColor
+src/constants/dailyChallenges.ts:142 - generateDailyChallenge
+src/constants/dailyChallenges.ts:172 - getChallengeTypeInfo
+src/constants/dailyChallenges.ts:209 - getDifficultyInfo
+src/constants/dailyChallenges.ts:3 - ChallengeTemplate (used in module)
+src/constants/dailyChallenges.ts:12 - CHALLENGE_TEMPLATES (used in module)
+src/constants/dailyChallenges.ts:128 - WEEKLY_SCHEDULES (used in module)
+src/constants/floorplanTemplates.ts:4 - FloorplanTemplate (used in module)
+src/constants/furniture.ts:325 - getFurnitureByCategory
+src/constants/furniture.ts:348 - getUnlockedFurniture
+src/constants/furniture.ts:355 - getLockedFurniture
+src/constants/hints.ts:376 - calculateHintContext
+src/constants/hints.ts:3 - HintCategory (used in module)
+src/constants/hints.ts:217 - HINT_TEMPLATES
+src/constants/houseTypes.ts:3 - BlockedArea (used in module)
+src/constants/houseTypes.ts:11 - ExtendedHouseConfig (used in module)
+src/constants/leaderboards.ts:266 - getUserRank
+src/constants/leaderboards.ts:19 - LeaderboardCategoryConfig (used in module)
+src/constants/leaderboards.ts:94 - MOCK_USERS (used in module)
+src/constants/leaderboards.ts:135 - ScoreCalculators
+src/constants/levelDefinitions.ts:128 - getLevelRewards (used in module)
+src/constants/levelDefinitions.ts:135 - getRewardsUpToLevel
+src/constants/levelDefinitions.ts:146 - getNextLevelReward
+src/constants/levelDefinitions.ts:3 - LEVEL_DEFINITIONS
+src/constants/levelDefinitions.ts:55 - UnlockableReward (used in module)
+src/constants/levelDefinitions.ts:62 - LEVEL_REWARDS (used in module)
+src/constants/masteryTopics.ts:251 - getMasteryTopic (used in module)
+src/constants/masteryTopics.ts:258 - getExamplesForStage
+src/constants/masteryTopics.ts:270 - getConceptsAtStage
+src/constants/masteryTopics.ts:280 - getStageProgress
+src/constants/masteryTopics.ts:11 - MasteryExampleChallenge (used in module)
+src/constants/masteryTopics.ts:18 - MasteryTopic (used in module)
+src/constants/materialQuality.ts:4 - MaterialTier (used in module)
+src/constants/materialQuality.ts:70 - getMaterialTier
+src/constants/unlockables.ts:123 - getUnlockablesByType
+src/constants/unlockables.ts:130 - getUnlockableById
+src/constants/unlockables.ts:137 - getUnlockablesForLevel
+src/constants/unlockables.ts:155 - getUnlockablesUpToLevel
+src/constants/unlockables.ts:3 - UnlockRequirement (used in module)
+src/constants/unlockables.ts:9 - UnlockableItem (used in module)
+src/hooks/useAdaptiveQuality.ts:7 - QualityLevel (used in module)
+src/hooks/useAdaptiveQuality.ts:12 - AdaptiveQuality (used in module)
+src/hooks/useErrorHandler.ts:7 - useErrorHandler (used in module)
+src/hooks/useErrorHandler.ts:44 - use3DModelLoader
+src/hooks/useGallery.ts:7 - UseGalleryReturn (used in module)
+src/hooks/useGallery.ts:135 - getSocialShareUrls (used in module)
+src/hooks/useHapticFeedback.ts:68 - triggerHaptic (used in module)
+src/hooks/useHapticFeedback.ts:159 - useHaptic
+src/hooks/useHapticFeedback.ts:170 - useHapticOnChange
+src/hooks/useHapticFeedback.ts:192 - useHapticConditional
+src/hooks/useHapticFeedback.ts:29 - HapticPattern (used in module)
+src/hooks/useHapticFeedback.ts:98 - UseHapticFeedbackReturn (used in module)
+src/hooks/useLeaderboards.ts:150 - useLeaderboardActions
+src/hooks/useMediaQuery.ts:36 - useIsMobile (used in module)
+src/hooks/useMediaQuery.ts:40 - useIsTablet
+src/hooks/useMediaQuery.ts:44 - useIsDesktop
+src/hooks/useMediaQuery.ts:48 - useIsPortrait (used in module)
+src/hooks/useMediaQuery.ts:52 - useIsLandscape (used in module)
+src/hooks/useMediaQuery.ts:59 - useMobileLayout
+src/hooks/useSoundEffects.ts:74 - usePlaySound
+src/hooks/useSoundEffects.ts:85 - useSoundOnSuccess
+src/hooks/useSoundEffects.ts:121 - useSoundConditional
+src/hooks/useSoundEffects.ts:150 - useHoverSound
+src/hooks/useSoundEffects.ts:11 - UseSoundEffectsReturn (used in module)
+src/hooks/useSpacedRepetition.ts:84 - calculateNextReviewDate
+src/hooks/useSpacedRepetition.ts:110 - determineStageChange
+src/hooks/useSpacedRepetition.ts:151 - getStageColor
+src/hooks/useSpacedRepetition.ts:19 - ReviewSchedule (used in module)
+src/hooks/useSpacedRepetition.ts:33 - ReviewResult (used in module)
+src/hooks/useSpacedRepetition.ts:46 - SpacedRepetitionConfig (used in module)
+src/hooks/useStreak.ts:8 - useStreak
+src/hooks/useTouchGestures.ts:12 - useTouchGestures
+src/hooks/useUnlockCheck.ts:30 - useUnlockCheck
+src/hooks/useUnlockCheck.ts:249 - useFurnitureUnlock
+src/hooks/useXPActions.ts:7 - XP_REWARDS (used in module)
+src/hooks/useXPActions.ts:23 - XPRewardType
+src/stores/hintStore.ts:8 - STARTING_HINTS (used in module)
+src/stores/interactionStore.ts:14 - initializeInteractionListeners
+src/stores/interactionStore.ts:8 - useInteractionStore (used in module)
+src/stores/loadingStore.ts:31 - useLoadingStore
+src/stores/masteryStore.ts:20 - ReviewEntry (used in module)
+src/stores/masteryStore.ts:311 - selectConceptMasteries
+src/stores/masteryStore.ts:312 - selectDueForReview
+src/stores/masteryStore.ts:313 - selectOverallMastery
+src/stores/questionStore.ts:4 - MathQuestion (used in module)
+src/stores/questionStore.ts:19 - MathChallenge (used in module)
+src/stores/streakStore.ts:17 - CHALLENGE_TEMPLATES (used in module)
+src/stores/unlockStore.ts:9 - UnlockRequirement (used in module)
+src/stores/unlockStore.ts:15 - UnlockableItem (used in module)
+src/stores/xpStore.ts:23 - XPReward (used in module)
+src/types/index.ts:1 - CellType (used in module)
+src/types/index.ts:3 - CellData (used in module)
+src/types/index.ts:9 - Room (used in module)
+src/types/index.ts:18 - FurnitureItem (used in module)
+src/types/index.ts:28 - FurnitureType (used in module)
+src/types/index.ts:38 - DoorElement (used in module)
+src/types/index.ts:45 - WindowElement (used in module)
+src/types/index.ts:53 - HouseType (used in module)
+src/types/index.ts:55 - HouseConfig
+src/types/index.ts:63 - Tool
+src/types/index.ts:65 - GameState
+src/types/index.ts:67 - BudgetBreakdown
+src/types/index.ts:77 - QuestionType (used in module)
+src/types/index.ts:79 - Question (used in module)
+src/types/index.ts:89 - DesignSave
+src/utils/debounce.ts:5 - debounce
+src/utils/debounce.ts:27 - throttle
+src/utils/errorLogger.ts:6 - ErrorLog (used in module)
+src/utils/errorLogger.ts:143 - errorLogger (used in module)
+src/utils/errorLogger.ts:152 - logInfo (used in module)
+src/utils/exportUtils.ts:18 - encodeDesignState (used in module)
+src/utils/exportUtils.ts:39 - decodeDesignState (used in module)
+src/utils/exportUtils.ts:60 - parseDesignFromUrl
+src/utils/exportUtils.ts:189 - generateThumbnail
+src/utils/exportUtils.ts:251 - downloadDesignJson
+src/utils/exportUtils.ts:5 - ShareableDesignState (used in module)
+src/utils/exportUtils.ts:91 - SocialShareUrls (used in module)
+src/utils/persistence.ts:80 - checkStorageAvailable
+src/utils/persistence.ts:169 - getLastSaveTime
+src/utils/persistence.ts:28 - SerializableDesignState (used in module)
+src/utils/soundManager.ts:337 - isValidSoundName
+src/utils/soundManager.ts:14 - SoundType (used in module)
+src/utils/storage.ts:58 - loadDesign (used in module)
+src/utils/storage.ts:70 - deleteDesign
+src/utils/storage.ts:78 - getDesignList (used in module)
+src/utils/storage.ts:90 - getAllDesigns
+src/utils/storage.ts:107 - scheduleAutoSave
+src/utils/storage.ts:129 - exportDesignAsJSON (used in module)
+src/utils/storage.ts:155 - importDesignFromJSON
+src/utils/storage.ts:7 - getDesignKey (used in module)
+src/utils/storage.ts:8 - getProgressKey
+src/utils/storage.ts:9 - getDesignListKey (used in module)
+src/utils/timeUtils.ts:19 - getDateOffset
+src/utils/timeUtils.ts:57 - isAfterDay
+src/utils/timeUtils.ts:68 - getDaysBetween
+src/utils/timeUtils.ts:87 - formatDateDisplay
+src/utils/timeUtils.ts:103 - getSecondsUntilMidnight
+src/utils/timeUtils.ts:114 - formatDuration
+src/utils/timeUtils.ts:125 - isStreakActive
+src/utils/timeUtils.ts:133 - getDayOfWeek
+src/utils/timeUtils.ts:140 - isWeekend
+src/components/canvas/BusShell.tsx:37 - BusShellMaterialConfig (used in module)
+src/components/canvas/Particles.tsx:315 - useParticleTrigger
+src/components/canvas/Particles.tsx:19 - ParticleType (used in module)
+src/components/canvas/Particles.tsx:21 - ParticleSystemProps (used in module)
+src/components/canvas/Particles.tsx:308 - ParticleTrigger (used in module)
+src/components/error/ErrorBoundary.tsx:19 - ErrorBoundary
+src/components/error/ErrorFallback.tsx:17 - SceneErrorFallback
+src/components/error/ErrorFallback.tsx:55 - FurnitureErrorFallback
+src/components/error/ErrorFallback.tsx:71 - PanelErrorFallback
+src/components/error/ErrorFallback.tsx:98 - ModelLoadErrorFallback
+src/components/error/ErrorFallback.tsx:118 - InlineError
+src/components/error/ErrorFallback.tsx:139 - ErrorToast
+src/components/ui/AchievementBadgeDisplay.tsx:12 - AchievementBadgeDisplay
+src/components/ui/AchievementPanel.tsx:10 - AchievementPanel
+src/components/ui/AchievementToast.tsx:10 - AchievementToast
+src/components/ui/DailyChallengeModal.tsx:67 - DailyChallengeModal (used in module)
+src/components/ui/FurnitureLibrary.tsx:10 - FurnitureLibrary
+src/components/ui/LevelBadge.tsx:23 - LevelBadge (used in module)
+src/components/ui/MasteryDashboard.tsx:230 - MasteryDashboard
+src/components/ui/MasteryDashboard.tsx:573 - MasteryBadge
+src/components/ui/MasteryDashboard.tsx:617 - MasteryProgressBar
+src/components/ui/MasteryDashboard.tsx:567 - MasteryBadgeProps (used in module)
+src/components/ui/MasteryDashboard.tsx:612 - MasteryProgressBarProps (used in module)
+src/components/ui/MaterialPanel.tsx:12 - MaterialPanel
+src/components/ui/Skeleton.tsx:9 - Skeleton (used in module)
+src/components/ui/Skeleton.tsx:39 - FurnitureCardSkeleton (used in module)
+src/components/ui/Skeleton.tsx:57 - CostRowSkeleton
+src/components/ui/Skeleton.tsx:78 - ProgressBarSkeleton
+src/components/ui/Skeleton.tsx:89 - TextSkeleton
+src/components/ui/Skeleton.tsx:102 - FurnitureGridSkeleton
+src/components/ui/Skeleton.tsx:122 - Furniture3DSkeleton
+src/components/ui/StreakDisplay.tsx:26 - StreakDisplay (used in module)
+src/components/ui/TutorialOverlay.tsx:50 - TutorialOverlay
+src/components/ui/UnlockProgressPanel.tsx:37 - UnlockProgressPanel
+src/components/ui/UnlockProgressPanel.tsx:261 - UnlockProgressCompact
+src/components/ui/UnlockProgressPanel.tsx:324 - UnlockProgressMini
+src/components/ui/UnlockToast.tsx:44 - UnlockToast
+src/components/ui/UnlockToast.tsx:223 - UnlockToastContainer
+src/components/ui/UnlockToast.tsx:5 - UnlockableItem (used in module)
+src/components/ui/XPBar.tsx:73 - XPBar (used in module)
+src/components/ui/XPRewardToast.tsx:51 - XPRewardToast
+src/components/ui/XPRewardToast.tsx:181 - XPToastContainer

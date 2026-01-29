@@ -1,0 +1,11 @@
+npm WARN exec The following package was not found and will be installed: depcheck@1.4.7
+Unused devDependencies
+* @eslint/js
+* @vitest/coverage-v8
+* autoprefixer
+* eslint-plugin-react-hooks
+* eslint-plugin-react-refresh
+* globals
+* postcss
+* tailwindcss
+* typescript-eslint

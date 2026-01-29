@@ -23,6 +23,9 @@ import { OnboardingOverlay } from "./components/ui/OnboardingOverlay";
 import { BudgetCard } from "./components/ui/BudgetCard";
 import { SaveLoadPanel } from "./components/ui/SaveLoadPanel";
 import { MobileToolbar } from "./components/ui/MobileToolbar";
+import { LeaderboardPanel } from "./components/ui/LeaderboardPanel";
+import { GalleryPanel } from "./components/ui/GalleryPanel";
+import { ShareModal } from "./components/ui/ShareModal";
 import { Agentation } from "agentation";
 import { DailyChallengeModal } from "./components/ui/DailyChallengeModal";
 import { useStreakStore } from "./stores/streakStore";
@@ -200,7 +203,8 @@ function CanvasScreen() {
   >("idle");
 
   const { notification, clearNotification } = useAchievementStore();
-  const { toast: challengeToast, clearToast: clearChallengeToast } = useChallengeToastStore();
+  const { toast: challengeToast, clearToast: clearChallengeToast } =
+    useChallengeToastStore();
   const { awardDailyChallenge } = useXPActions();
 
   const handleQuestionCreated = () => {
@@ -260,11 +264,17 @@ function CanvasScreen() {
       <BudgetCard />
 
       <nav className="hidden lg:block" aria-label="Design tools">
-        <Toolbar onQuickSave={performAutoSave} lastSaveStatus={lastSaveStatus} />
+        <Toolbar
+          onQuickSave={performAutoSave}
+          lastSaveStatus={lastSaveStatus}
+        />
       </nav>
 
       <div className="lg:hidden">
-        <MobileToolbar onQuickSave={performAutoSave} lastSaveStatus={lastSaveStatus} />
+        <MobileToolbar
+          onQuickSave={performAutoSave}
+          lastSaveStatus={lastSaveStatus}
+        />
       </div>
 
       <ControlsHint />

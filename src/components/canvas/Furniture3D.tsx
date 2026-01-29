@@ -251,6 +251,9 @@ export function Furniture3D({ item }: Furniture3DProps) {
 
     e.stopPropagation();
 
+    // Mark that dragging has occurred (moved from initial position)
+    wasDraggingRef.current = true;
+
     const { dragOffset } = useSelectionStore.getState();
 
     // Calculate new position, snapped to grid
@@ -267,6 +270,12 @@ export function Furniture3D({ item }: Furniture3DProps) {
   };
 
   const handlePointerUp = () => {
+    // Trigger particles when dropping after a drag
+    if (wasDraggingRef.current) {
+      setParticlePosition([item.x + width / 2, 0.5, item.y + depth / 2]);
+      setShowPlacementParticles(true);
+      setTimeout(() => setShowPlacementParticles(false), 100);
+    }
     stopDragging();
   };
 
@@ -289,6 +298,20 @@ export function Furniture3D({ item }: Furniture3DProps) {
       onPointerLeave={handlePointerUp}
       onDoubleClick={handleDoubleClick}
     >
+      {/* Placement/drop particles */}
+      {showPlacementParticles && (
+        <Particles
+          type="burst"
+          position={particlePosition}
+          count={15}
+          spread={1.5}
+          lifetime={0.8}
+          size={0.06}
+          color={definition.color}
+          enabled={showPlacementParticles}
+        />
+      )}
+
       {/* Selection outline */}
       {isSelected && (
         <SelectionOutline width={width} depth={depth} height={height} />

@@ -4,7 +4,7 @@ import { colors } from '../constants/colors';
 import { getHouseConfig, getBlockedCells } from '../constants/houseTypes';
 import { floorplanTemplates } from '../constants/floorplanTemplates';
 
-interface DesignState {
+export interface DesignState {
   houseType: HouseType;
   gridWidth: number;
   gridHeight: number;

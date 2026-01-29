@@ -286,6 +286,12 @@ export function BusShell(props: BusShellProps = {}) {
   const torusTubularSegments = lowEndMode ? 8 : 12;  // Tubular segments
   const showEdgesOptimized = showEdges && !lowEndMode;  // Disable edges on low-end
 
+  // Adjust geometry detail based on device capability
+  // Low-end mode: fewer segments for better performance
+  const torusSegments = lowEndMode ? 4 : 6;  // Radial segments
+  const torusTubularSegments = lowEndMode ? 8 : 12;  // Tubular segments
+  const showEdgesOptimized = showEdges && !lowEndMode;  // Disable edges on low-end
+
   // Calculate positions
   const centerX = gridWidth / 2;
   const centerZ = gridHeight / 2;

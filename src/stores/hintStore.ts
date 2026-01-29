@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
-// Cost of using a hint (deducted from budget)
+// Cost of using a hint (tracked separately from design budget)
 export const HINT_COST = 25;
 
 // Starting hints for new users
@@ -14,12 +14,15 @@ interface HintState {
   availableHints: number;
   totalHintsUsed: number;
   lastHintUsedAt: number | null;
+  totalHintCostsUsed: number; // Total money spent on hints (tracked separately)
 }
 
 interface HintStore extends HintState {
   useHint: () => boolean;
+  useHintWithCost: () => { success: boolean; costDeducted: number };
   addFreeHints: (count: number) => void;
   resetHints: () => void;
+  getTotalHintExpense: () => number;
 }
 
 export const useHintStore = create<HintStore>()(
@@ -28,6 +31,7 @@ export const useHintStore = create<HintStore>()(
       availableHints: STARTING_HINTS,
       totalHintsUsed: 0,
       lastHintUsedAt: null,
+      totalHintCostsUsed: 0,
 
       useHint: () => {
         const state = get();
@@ -42,6 +46,26 @@ export const useHintStore = create<HintStore>()(
         return false;
       },
 
+      useHintWithCost: () => {
+        const state = get();
+        // Use free hint first if available
+        if (state.availableHints > 0) {
+          set({
+            availableHints: state.availableHints - 1,
+            totalHintsUsed: state.totalHintsUsed + 1,
+            lastHintUsedAt: Date.now(),
+          });
+          return { success: true, costDeducted: 0 };
+        }
+        // No free hints - track the cost separately
+        set({
+          totalHintsUsed: state.totalHintsUsed + 1,
+          lastHintUsedAt: Date.now(),
+          totalHintCostsUsed: state.totalHintCostsUsed + HINT_COST,
+        });
+        return { success: true, costDeducted: HINT_COST };
+      },
+
       addFreeHints: (count) => {
         const state = get();
         set({
@@ -54,7 +78,12 @@ export const useHintStore = create<HintStore>()(
           availableHints: STARTING_HINTS,
           totalHintsUsed: 0,
           lastHintUsedAt: null,
+          totalHintCostsUsed: 0,
         });
+      },
+
+      getTotalHintExpense: () => {
+        return get().totalHintCostsUsed;
       },
     }),
     {
@@ -63,6 +92,7 @@ export const useHintStore = create<HintStore>()(
         availableHints: state.availableHints,
         totalHintsUsed: state.totalHintsUsed,
         lastHintUsedAt: state.lastHintUsedAt,
+        totalHintCostsUsed: state.totalHintCostsUsed,
       }),
     }
   )

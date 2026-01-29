@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef, useState } from "react";
-import { Sparkles, TrendingUp } from "lucide-react";
+import { Sparkles, TrendingUp, Lightbulb } from "lucide-react";
 import { useXPStore } from "../../stores/xpStore";
+import { useHintStore } from "../../stores/hintStore";
 import { PROGRESSION_CONFIG } from "../../constants/progression";
 
 interface XPBarProps {
@@ -66,8 +67,10 @@ export const XPBar = memo(function XPBar({
 }: XPBarProps) {
   const { totalXP, currentLevelId, xpInCurrentLevel, xpToNextLevel, addXP } =
     useXPStore();
+  const addFreeHints = useHintStore((s) => s.addFreeHints);
   const [showAdd, setShowAdd] = useState(false);
   const [addedXP, setAddedXP] = useState(0);
+  const [showHintAward, setShowHintAward] = useState(false);
 
   // Listen for XP gain events
   useEffect(() => {
@@ -86,6 +89,21 @@ export const XPBar = memo(function XPBar({
     window.addEventListener("xp-gain" as any, handleXPGain);
     return () => window.removeEventListener("xp-gain" as any, handleXPGain);
   }, [addXP]);
+
+  // Listen for level-up events to award hints
+  useEffect(() => {
+    const handleLevelUp = (_event: CustomEvent<{ newLevelId: string }>) => {
+      addFreeHints(1);
+      setShowHintAward(true);
+
+      setTimeout(() => {
+        setShowHintAward(false);
+      }, 3000);
+    };
+
+    window.addEventListener("level-up" as any, handleLevelUp);
+    return () => window.removeEventListener("level-up" as any, handleLevelUp);
+  }, [addFreeHints]);
 
   const progressPercentage =
     xpToNextLevel > 0 ? (xpInCurrentLevel / xpToNextLevel) * 100 : 100;
@@ -110,6 +128,15 @@ export const XPBar = memo(function XPBar({
           {showAdd && (
             <div className="absolute -top-6 left-1/2 -translate-x-1/2 text-xs font-bold text-accent animate-bounce">
               +{addedXP}
+            </div>
+          )}
+          {/* Hint award popup */}
+          {showHintAward && (
+            <div className="absolute -top-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-0.5">
+              <div className="flex items-center gap-1 text-xs font-bold text-amber-500 animate-bounce">
+                <Lightbulb size={10} className="fill-amber-500" />
+                <span>+1 Hint</span>
+              </div>
             </div>
           )}
         </div>
@@ -195,18 +222,36 @@ export const XPBar = memo(function XPBar({
             </span>
           </div>
         )}
+
+        {/* Hint award popup */}
+        {showHintAward && (
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div className="flex items-center gap-1 px-2 py-0.5 bg-amber-500 rounded-full animate-bounce">
+              <Lightbulb size={8} className="text-white fill-white" />
+              <span className="text-[9px] font-bold text-white">+1 Hint</span>
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* Progress text */}
+      {/* Progress text with hint award */}
       <div className="flex justify-between mt-1.5">
         <span className="text-[8px] font-mono text-primary/30 tabular-nums">
           {xpInCurrentLevel} / {xpToNextLevel} XP
         </span>
-        {nextLevelDef && (
-          <span className="text-[8px] font-mono text-primary/30">
-            Next: {nextLevelDef.title}
-          </span>
-        )}
+        <div className="flex items-center gap-2">
+          {showHintAward && (
+            <span className="text-[8px] font-mono text-amber-500 flex items-center gap-1">
+              <Lightbulb size={8} className="fill-amber-500" />
+              +1 Hint
+            </span>
+          )}
+          {nextLevelDef && (
+            <span className="text-[8px] font-mono text-primary/30">
+              Next: {nextLevelDef.title}
+            </span>
+          )}
+        </div>
       </div>
     </div>
   );

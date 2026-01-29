@@ -8,9 +8,12 @@ import {
   Sparkles,
   Trophy,
 } from "lucide-react";
+import { useState } from "react";
 import { useDesignStore } from "../../stores/designStore";
 import { useBudgetCalculation } from "../../hooks/useBudgetCalculation";
 import { downloadDesign, saveDesign } from "../../utils/storage";
+import { HintButton } from "./HintButton";
+import { HintModal } from "./HintModal";
 
 // Haptic feedback helper
 const triggerHaptic = (type: "light" | "medium" | "heavy" = "light") => {
@@ -96,6 +99,8 @@ export function BottomBar({
     useDesignStore();
   const { isOverBudget, budgetCap } = useBudgetCalculation();
 
+  const [isHintModalOpen, setIsHintModalOpen] = useState(false);
+
   const hasRooms = rooms.length > 0;
   const canChallenge = hasRooms && !isOverBudget;
 
@@ -120,6 +125,12 @@ export function BottomBar({
       <div className="absolute bottom-20 sm:bottom-6 left-1/2 -translate-x-1/2 lg:bottom-6 z-10 select-none">
         <div className="flex items-center gap-2">
           {/* Hint Button */}
+          <HintButton
+            onClick={() => {
+              setIsHintModalOpen(true);
+              triggerHaptic("light");
+            }}
+          />
 
           {/* Challenge Button - Featured */}
           <div className="relative group">
@@ -237,6 +248,12 @@ export function BottomBar({
           <div className="w-1 h-1 rounded-full bg-primary" />
         </div>
       </div>
+
+      {/* Hint Modal */}
+      <HintModal
+        isOpen={isHintModalOpen}
+        onClose={() => setIsHintModalOpen(false)}
+      />
     </>
   );
 }

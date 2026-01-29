@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { CellData, CellType, Room, FurnitureItem, DoorElement, WindowElement, HouseType } from '../types';
+import type { CellData, CellType, Room, FurnitureItem, DoorElement, WindowElement, HouseType, RoomType } from '../types';
 import { colors } from '../constants/colors';
 import { getHouseConfig, getBlockedCells } from '../constants/houseTypes';
 import { floorplanTemplates } from '../constants/floorplanTemplates';
@@ -15,6 +15,7 @@ interface DesignState {
   windows: WindowElement[];
   selectedCells: Set<string>;
   hoveredCell: string | null;
+  hasCreatedFirstRoom: boolean;
 }
 
 interface DesignStore extends DesignState {
@@ -38,6 +39,10 @@ interface DesignStore extends DesignState {
   restoreSnapshot: (snapshot: DesignState) => void;
   clearDesign: () => void;
   applyFloorplanTemplate: (templateId: string) => void;
+  setRoomType: (roomId: string, roomType: RoomType) => void;
+  getRoomTypeCount: (roomType: RoomType) => number;
+  canAddRoomType: (roomType: RoomType, excludeRoomId?: string) => boolean;
+  markFirstRoomCreated: () => void;
 }
 
 const createCellKey = (x: number, y: number) => `${x},${y}`;
@@ -53,6 +58,7 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
   windows: [],
   selectedCells: new Set(),
   hoveredCell: null,
+  hasCreatedFirstRoom: false,
 
   initializeGrid: (houseType) => {
     const config = getHouseConfig(houseType);
@@ -74,6 +80,7 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
       doors: [],
       windows: [],
       selectedCells: new Set(),
+      hasCreatedFirstRoom: false,
     });
   },
 
@@ -227,6 +234,7 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
       windows: [...state.windows],
       selectedCells: new Set(state.selectedCells),
       hoveredCell: state.hoveredCell,
+      hasCreatedFirstRoom: state.hasCreatedFirstRoom,
     };
   },
 
@@ -287,6 +295,35 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
       furniture: [], // Clear furniture
       selectedCells: new Set(),
     });
+  },
+
+  setRoomType: (roomId, roomType) => {
+    set((state) => ({
+      rooms: state.rooms.map((room) =>
+        room.id === roomId ? { ...room, roomType } : room
+      ),
+    }));
+  },
+
+  getRoomTypeCount: (roomType) => {
+    const state = get();
+    return state.rooms.filter((room) => room.roomType === roomType).length;
+  },
+
+  canAddRoomType: (roomType, excludeRoomId) => {
+    const state = get();
+    // Kitchen and bathroom are limited to 1 each
+    if (roomType === 'kitchen' || roomType === 'bathroom') {
+      const count = state.rooms.filter(
+        (room) => room.roomType === roomType && room.id !== excludeRoomId
+      ).length;
+      return count === 0;
+    }
+    return true;
+  },
+
+  markFirstRoomCreated: () => {
+    set({ hasCreatedFirstRoom: true });
   },
 }));
 

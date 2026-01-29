@@ -6,11 +6,14 @@ export interface CellData {
   color?: string;
 }
 
+export type RoomType = 'bedroom' | 'bathroom' | 'kitchen' | 'living' | 'dining' | 'other';
+
 export interface Room {
   id: string;
   cells: string[];
   color: string;
   label?: string;
+  roomType?: RoomType;
   area: number;
   perimeter: number;
 }

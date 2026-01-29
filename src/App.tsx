@@ -25,6 +25,7 @@ import { SaveLoadPanel } from "./components/ui/SaveLoadPanel";
 import { MobileToolbar } from "./components/ui/MobileToolbar";
 import { Agentation } from "agentation";
 import { DailyChallengeModal } from "./components/ui/DailyChallengeModal";
+import { RoomTypeSelector } from "./components/ui/RoomTypeSelector";
 import { useStreakStore } from "./stores/streakStore";
 import { useDesignStore } from "./stores/designStore";
 import { useXPActions } from "./hooks/useXPActions";
@@ -324,6 +325,9 @@ function CanvasScreen() {
 
       {/* Daily Challenge Modal - shown on design screen */}
       <DailyChallengeModal onAccept={handleChallengeAccept} />
+
+      {/* Room Type Selector - appears when enclosed room is detected */}
+      <RoomTypeSelector />
     </motion.div>
   );
 }

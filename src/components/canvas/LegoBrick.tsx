@@ -51,7 +51,7 @@ export function LegoBrick({
       {hasStuds && (
         <group position={[0, height, 0]}>
           {/* We need to pass integer counts for studs */}
-          <LegoStuds width={studCountX} depth={studCountZ} color={color} />
+          <LegoStuds width={studCountX} depth={studCountZ} color={color} transparent={transparent} opacity={opacity} />
         </group>
       )}
     </group>

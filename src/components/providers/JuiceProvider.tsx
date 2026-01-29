@@ -12,7 +12,8 @@ export type JuiceEffect =
   | "confetti"
   | "level_up"
   | "achievement"
-  | "budget_warning";
+  | "budget_warning"
+  | "room_created";
 
 export interface JuiceContextType {
   trigger: (effect: JuiceEffect, position?: [number, number, number]) => void;
@@ -38,6 +39,7 @@ const EFFECT_TO_SOUND: Record<JuiceEffect, SoundName> = {
   level_up: "levelUp",
   achievement: "achievementUnlock",
   budget_warning: "budgetWarning",
+  room_created: "achievementUnlock",
 };
 
 // Mapping from JuiceEffect to HapticPattern
@@ -52,6 +54,7 @@ const EFFECT_TO_HAPTIC: Record<JuiceEffect, HapticPattern> = {
   level_up: "levelUp",
   achievement: "achievement",
   budget_warning: "warning",
+  room_created: "achievement",
 };
 
 export function JuiceProvider({ children }: { children: ReactNode }) {

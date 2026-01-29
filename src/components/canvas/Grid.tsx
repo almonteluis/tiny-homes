@@ -91,6 +91,7 @@ export function Grid() {
     clearCell,
     fillRoom,
     setHoveredCell,
+    rooms,
   } = useDesignStore();
 
   const { currentTool, roomColorIndex } = useToolStore();
@@ -133,20 +134,27 @@ export function Grid() {
       // Only trigger if this is a new enclosed area (not already a room)
       if (!belongsToExistingRoom) {
         processingEnclosedRef.current = true;
-        const roomId = `room_${Date.now()}`;
 
-        // Trigger big particle burst and open selector
-        trigger('room_created', [centerX, 0.5, centerY]);
+        // Use first cell's coordinates to trigger fillRoom (which will create the room)
+        const firstCell = coords[0];
+        fillRoom(firstCell[0], firstCell[1], roomColorIndex);
 
+        // Get the newly created room
         setTimeout(() => {
-          openRoomTypeSelector(roomId, [centerX, centerY]);
+          const state = useDesignStore.getState();
+          const newRoom = state.rooms[state.rooms.length - 1];
+          if (newRoom) {
+            // Trigger big particle burst and open selector
+            trigger('room_created', [centerX, 0.5, centerY]);
+            openRoomTypeSelector(newRoom.id, [centerX, centerY]);
+          }
           processingEnclosedRef.current = false;
-        }, 300);
+        }, 100);
       }
     }
 
     prevEnclosedRef.current = enclosedCells;
-  }, [cells, gridWidth, gridHeight, openRoomTypeSelector, trigger]);
+  }, [cells, gridWidth, gridHeight, openRoomTypeSelector, trigger, fillRoom, roomColorIndex, rooms.length]);
 
   const gridLines = useMemo(() => {
     const lines: JSX.Element[] = [];

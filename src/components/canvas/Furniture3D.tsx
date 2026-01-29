@@ -7,7 +7,7 @@ import { useSelectionStore } from "../../stores/selectionStore";
 import { useToolStore } from "../../stores/toolStore";
 import { useDesignStore } from "../../stores/designStore";
 import { colors } from "../../constants/colors";
-// import { Particles } from "./Particles";
+import { Particles } from "./Particles";
 import { LegoBrick } from "./LegoBrick";
 
 interface Furniture3DProps {
@@ -209,10 +209,10 @@ export function Furniture3D({ item }: Furniture3DProps) {
   const isSelected = selectedFurnitureId === item.id;
 
   // Particle effects state
-  // const [showPlacementParticles, setShowPlacementParticles] = useState(false);
-  // const [particlePosition, setParticlePosition] = useState<
-  //   [number, number, number]
-  // >([0, 0, 0]);
+  const [showPlacementParticles, setShowPlacementParticles] = useState(false);
+  const [particlePosition, setParticlePosition] = useState<
+    [number, number, number]
+  >([0, 0, 0]);
   const wasDraggingRef = useRef(false);
 
   if (!definition) return null;
@@ -239,9 +239,9 @@ export function Furniture3D({ item }: Furniture3DProps) {
       wasDraggingRef.current = false;
     } else if (currentTool === "erase") {
       // Show particles on removal
-      // setParticlePosition([item.x + width / 2, 0.5, item.y + depth / 2]);
-      // setShowPlacementParticles(true);
-      // setTimeout(() => setShowPlacementParticles(false), 100);
+      setParticlePosition([item.x + width / 2, 0.5, item.y + depth / 2]);
+      setShowPlacementParticles(true);
+      setTimeout(() => setShowPlacementParticles(false), 100);
       removeFurniture(item.id);
     }
   };

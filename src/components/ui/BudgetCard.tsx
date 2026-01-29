@@ -5,8 +5,7 @@ import { useDesignStore } from '../../stores/designStore';
 import { useBudgetStore, LEVEL_BUDGET_CAPS } from '../../stores/budgetStore';
 import { FLOORING_RATE, WALL_RATE } from '../../constants/materials';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
-import { useSoundEffects } from '../../hooks/useSoundEffects';
-import { useHapticFeedback } from '../../hooks/useHapticFeedback';
+import { useJuice } from '../../hooks/useJuice';
 
 const LEVEL_NAMES: Record<number, string> = {
   1: 'Starter',
@@ -157,11 +156,10 @@ export function BudgetCard() {
   const isMobile = useMediaQuery('(max-width: 639px)');
   const [isCollapsed, setIsCollapsed] = useState(true);
 
-  // Sound and haptic feedback
-  const { playSound } = useSoundEffects();
-  const { click, warning } = useHapticFeedback();
+  // Multi-sensory feedback
+  const { trigger } = useJuice();
 
-  // Track previous budget state for sound effects
+  // Track previous budget state for effects
   const prevIsOverBudgetRef = useRef(false);
   const prevTotalCostRef = useRef(0);
 
@@ -173,11 +171,10 @@ export function BudgetCard() {
   // Play sound and haptic when going over budget
   useEffect(() => {
     if (isOverBudget && !prevIsOverBudgetRef.current && budgetEnabled) {
-      playSound('budgetOver');
-      warning();
+      trigger("error");
     }
     prevIsOverBudgetRef.current = isOverBudget;
-  }, [isOverBudget, budgetEnabled, playSound, warning]);
+  }, [isOverBudget, budgetEnabled, trigger]);
 
   // Play subtle sound on significant cost changes
   useEffect(() => {
@@ -189,12 +186,12 @@ export function BudgetCard() {
     // Play warning sound when approaching budget limit
     if (budgetCap && budgetPercentage > 85 && budgetPercentage < 100 && costDifference > 50) {
       if (prevTotalCostRef.current > 0) {
-        playSound('budgetWarning');
+        trigger("budget_warning");
       }
     }
 
     prevTotalCostRef.current = totalCost;
-  }, [totalCost, budgetCap, budgetEnabled, playSound]);
+  }, [totalCost, budgetCap, budgetEnabled, trigger]);
 
   const totalArea = rooms.reduce((sum, room) => sum + room.area, 0);
   const totalPerimeter = rooms.reduce((sum, room) => sum + room.perimeter, 0);
@@ -212,14 +209,12 @@ export function BudgetCard() {
   const handleLevelSelect = (level: number) => {
     setLevel(level);
     setShowLevelDropdown(false);
-    playSound('click');
-    click();
+    trigger("click");
   };
 
   const handleToggleBudget = () => {
     toggleBudgetEnabled();
-    playSound('click');
-    click();
+    trigger("click");
   };
 
   const hasCosts = totalArea > 0 || totalPerimeter > 0 || furnitureCount > 0;
@@ -288,7 +283,7 @@ export function BudgetCard() {
           {/* Header - always visible */}
           <div className="relative flex items-center gap-2">
             <button
-              onClick={() => { setIsCollapsed(!isCollapsed); playSound('click'); click(); }}
+              onClick={() => { setIsCollapsed(!isCollapsed); trigger("click"); }}
               className="relative shrink-0 active:scale-95 transition-transform"
               aria-label={isCollapsed ? "Expand budget" : "Collapse budget"}
             >

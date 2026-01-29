@@ -1,5 +1,6 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useStreakStore } from '../stores/streakStore';
+import { useJuice } from './useJuice';
 
 /**
  * Helper to get today's date string
@@ -25,6 +26,23 @@ export function useStreak() {
     checkAndGenerateChallenge,
     completeDailyChallenge,
   } = useStreakStore();
+  const { trigger } = useJuice();
+  const previousStreakRef = useRef(currentStreak);
+
+  // Track streak milestone achievements
+  useEffect(() => {
+    const milestones = [3, 7, 14, 30, 60, 100];
+    const prevStreak = previousStreakRef.current;
+
+    // Check if we hit a new milestone
+    milestones.forEach((milestone) => {
+      if (prevStreak < milestone && currentStreak >= milestone) {
+        trigger("confetti");
+      }
+    });
+
+    previousStreakRef.current = currentStreak;
+  }, [currentStreak, trigger]);
 
   // Update streak on mount/effect
   useEffect(() => {

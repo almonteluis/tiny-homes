@@ -2,6 +2,7 @@ import { memo, useEffect, useRef, useState } from "react";
 import { Sparkles, TrendingUp, Lightbulb } from "lucide-react";
 import { useXPStore } from "../../stores/xpStore";
 import { useHintStore } from "../../stores/hintStore";
+import { useJuice } from "../../hooks/useJuice";
 import { PROGRESSION_CONFIG } from "../../constants/progression";
 
 interface XPBarProps {
@@ -68,6 +69,7 @@ export const XPBar = memo(function XPBar({
   const { totalXP, currentLevelId, xpInCurrentLevel, xpToNextLevel, addXP } =
     useXPStore();
   const addFreeHints = useHintStore((s) => s.addFreeHints);
+  const { trigger } = useJuice();
   const [showAdd, setShowAdd] = useState(false);
   const [addedXP, setAddedXP] = useState(0);
   const [showHintAward, setShowHintAward] = useState(false);
@@ -93,6 +95,8 @@ export const XPBar = memo(function XPBar({
   // Listen for level-up events to award hints
   useEffect(() => {
     const handleLevelUp = (_event: CustomEvent<{ newLevelId: string }>) => {
+      // Trigger multi-sensory feedback
+      trigger("level_up");
       addFreeHints(1);
       setShowHintAward(true);
 
@@ -103,7 +107,7 @@ export const XPBar = memo(function XPBar({
 
     window.addEventListener("level-up" as any, handleLevelUp);
     return () => window.removeEventListener("level-up" as any, handleLevelUp);
-  }, [addFreeHints]);
+  }, [addFreeHints, trigger]);
 
   const progressPercentage =
     xpToNextLevel > 0 ? (xpInCurrentLevel / xpToNextLevel) * 100 : 100;

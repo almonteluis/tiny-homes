@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { useXPStore } from '../stores/xpStore';
 import { useAchievementStore } from '../stores/achievementStore';
 import { useStreakStore } from '../stores/streakStore';
+import { useJuice } from './useJuice';
 
 // XP rewards for different actions
 export const XP_REWARDS = {
@@ -31,6 +32,7 @@ export function useXPActions() {
   const totalXP = useXPStore((s) => s.totalXP);
   const unlockBadge = useAchievementStore((s) => s.unlockBadge);
   const completeDailyChallenge = useStreakStore((s) => s.completeDailyChallenge);
+  const { trigger } = useJuice();
 
   /**
    * Award XP for completing a design
@@ -68,24 +70,28 @@ export function useXPActions() {
   const awardDailyChallenge = useCallback((xpAmount: number, _currencyAmount: number) => {
     const challenge = completeDailyChallenge();
     if (challenge) {
+       // Trigger celebration feedback
+       trigger("confetti");
        addXP(xpAmount, 'Daily Challenge');
        // TODO: Add currency award logic if/when currencyStore exists
        // addCurrency(_currencyAmount, 'Daily Challenge');
        return xpAmount;
     }
     return 0;
-  }, [addXP, completeDailyChallenge]);
+  }, [addXP, completeDailyChallenge, trigger]);
 
   /**
    * Award XP for unlocking an achievement (badge)
    */
   const awardBadge = useCallback(
     (badgeId: string) => {
+      // Trigger multi-sensory feedback
+      trigger("achievement");
       addXP(XP_REWARDS.ACHIEVEMENT_UNLOCK, 'Badge Earned');
       unlockBadge(badgeId);
       return XP_REWARDS.ACHIEVEMENT_UNLOCK;
     },
-    [addXP, unlockBadge]
+    [addXP, unlockBadge, trigger]
   );
 
   /**

@@ -100,6 +100,13 @@ export const useXPStore = create<XPStore>()(
           levelUpAnimation: wasLevelUp,
           unlockedLevelIds: [...unlockedLevelIds]
         });
+
+        // Dispatch level-up event for other systems to react
+        if (wasLevelUp) {
+          window.dispatchEvent(new CustomEvent('level-up', {
+            detail: { newLevelId, oldLevelId: state.currentLevelId, totalXP: newTotalXP }
+          }));
+        }
       },
 
       getLevelForXP,

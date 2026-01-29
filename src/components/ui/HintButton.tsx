@@ -1,7 +1,6 @@
 import { memo, useState } from 'react';
 import { Lightbulb, Sparkles } from 'lucide-react';
 import { useHintStore } from '../../stores/hintStore';
-import { useBudgetCalculation } from '../../hooks/useBudgetCalculation';
 
 const triggerHaptic = (type: 'light' | 'medium' = 'light') => {
   if ('vibrate' in navigator) {
@@ -17,11 +16,10 @@ interface HintButtonProps {
 
 export const HintButton = memo(function HintButton({ onClick, disabled = false }: HintButtonProps) {
   const availableHints = useHintStore((state) => state.availableHints);
-  const { isOverBudget } = useBudgetCalculation();
   const [isPressed, setIsPressed] = useState(false);
 
-  // Button is disabled if over budget and no free hints
-  const isDisabled = disabled || (isOverBudget && availableHints === 0);
+  // Button is always enabled now (hint costs tracked separately)
+  const isDisabled = disabled;
 
   const handleClick = () => {
     if (!isDisabled) {

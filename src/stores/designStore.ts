@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { CellData, CellType, Room, FurnitureItem, DoorElement, WindowElement, HouseType, RoomType, FurnitureType } from '../types';
+import type { CellData, CellType, Room, FurnitureItem, DoorElement, WindowElement, HouseType, RoomType, FurnitureType, FloorData, StairElement } from '../types';
 import { colors } from '../constants/colors';
 import { getHouseConfig, getBlockedCells } from '../constants/houseTypes';
 import { floorplanTemplates } from '../constants/floorplanTemplates';
@@ -9,11 +9,14 @@ interface DesignState {
   houseType: HouseType;
   gridWidth: number;
   gridHeight: number;
-  cells: Map<string, CellData>;
-  rooms: Room[];
-  furniture: FurnitureItem[];
-  doors: DoorElement[];
-  windows: WindowElement[];
+  cells: Map<string, CellData>;  // Computed from current floor
+  rooms: Room[];  // Computed from current floor
+  furniture: FurnitureItem[];  // Computed from current floor
+  doors: DoorElement[];  // Computed from current floor
+  windows: WindowElement[];  // Computed from current floor
+  stairs: StairElement[];  // Computed from current floor
+  floors: FloorData[];
+  currentFloorIndex: number;
   selectedCells: Set<string>;
   hoveredCell: string | null;
   keyboardFocusedCell: { x: number; y: number } | null;
@@ -56,19 +59,46 @@ interface DesignStore extends DesignState {
   getRoomTypeCount: (roomType: RoomType) => number;
   canAddRoomType: (roomType: RoomType, excludeRoomId?: string) => boolean;
   markFirstRoomCreated: () => void;
+
+  // Floor management
+  setCurrentFloor: (index: number) => void;
+  addFloor: () => void;
+  removeFloor: (index: number) => void;
+  renameFloor: (index: number, name: string) => void;
+  getCurrentFloor: () => FloorData;
+
+  // Stair management
+  addStairs: (stairs: Omit<StairElement, 'id'>) => void;
+  removeStairs: (id: string) => void;
 }
 
 const createCellKey = (x: number, y: number) => `${x},${y}`;
+
+// Helper to get computed properties from current floor
+const getComputedFromFloor = (floors: FloorData[], currentIndex: number) => {
+  const currentFloor = floors[currentIndex];
+  return {
+    cells: new Map(Object.entries(currentFloor.cells)),
+    rooms: currentFloor.rooms,
+    furniture: currentFloor.furniture,
+    doors: currentFloor.doors,
+    windows: currentFloor.windows,
+    stairs: currentFloor.stairs || [],
+  };
+};
 
 export const useDesignStore = create<DesignStore>((set, get) => ({
   houseType: 'shipping-container',
   gridWidth: 20,
   gridHeight: 8,
+  floors: [{ id: 0, name: 'Floor 1', cells: {}, rooms: [], furniture: [], doors: [], windows: [], stairs: [] }],
+  currentFloorIndex: 0,
   cells: new Map(),
   rooms: [],
   furniture: [],
   doors: [],
   windows: [],
+  stairs: [],
   selectedCells: new Set(),
   hoveredCell: null,
   keyboardFocusedCell: null,
@@ -82,21 +112,32 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
     const config = getHouseConfig(houseType);
     const blockedCells = getBlockedCells(houseType);
 
-    // Create initial cells map with blocked areas
-    const initialCells = new Map<string, CellData>();
+    // Create initial cells object with blocked areas
+    const initialCells: Record<string, CellData> = {};
     blockedCells.forEach((key) => {
-      initialCells.set(key, { type: 'blocked' });
+      initialCells[key] = { type: 'blocked' };
     });
 
-    set({
-      houseType,
-      gridWidth: config.gridWidth,
-      gridHeight: config.gridHeight,
+    const firstFloor: FloorData = {
+      id: 0,
+      name: 'Floor 1',
       cells: initialCells,
       rooms: [],
       furniture: [],
       doors: [],
       windows: [],
+      stairs: [],
+    };
+
+    const computed = getComputedFromFloor([firstFloor], 0);
+
+    set({
+      houseType,
+      gridWidth: config.gridWidth,
+      gridHeight: config.gridHeight,
+      floors: [firstFloor],
+      currentFloorIndex: 0,
+      ...computed,
       selectedCells: new Set(),
       keyboardFocusedCell: null,
       clipboardItem: null,
@@ -111,24 +152,45 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
     const key = createCellKey(x, y);
     set((state) => {
       // Don't overwrite blocked cells
-      const existingCell = state.cells.get(key);
+      const currentFloor = state.floors[state.currentFloorIndex];
+      const existingCell = currentFloor.cells[key];
       if (existingCell?.type === 'blocked') {
         return state;
       }
-      const newCells = new Map(state.cells);
-      newCells.set(key, { type, roomId });
-      return { cells: newCells };
+
+      const updatedFloor = {
+        ...currentFloor,
+        cells: { ...currentFloor.cells, [key]: { type, roomId } },
+      };
+
+      const newFloors = [...state.floors];
+      newFloors[state.currentFloorIndex] = updatedFloor;
+
+      return {
+        floors: newFloors,
+        cells: new Map(Object.entries(updatedFloor.cells)),
+      };
     });
   },
 
   setCells: (cellUpdates) => {
     set((state) => {
-      const newCells = new Map(state.cells);
+      const currentFloor = state.floors[state.currentFloorIndex];
+      const newCells = { ...currentFloor.cells };
+
       for (const { x, y, type } of cellUpdates) {
         const key = createCellKey(x, y);
-        newCells.set(key, { type });
+        newCells[key] = { type };
       }
-      return { cells: newCells };
+
+      const updatedFloor = { ...currentFloor, cells: newCells };
+      const newFloors = [...state.floors];
+      newFloors[state.currentFloorIndex] = updatedFloor;
+
+      return {
+        floors: newFloors,
+        cells: new Map(Object.entries(newCells)),
+      };
     });
   },
 
@@ -136,20 +198,31 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
     const key = createCellKey(x, y);
     set((state) => {
       // Don't clear blocked cells
-      const existingCell = state.cells.get(key);
+      const currentFloor = state.floors[state.currentFloorIndex];
+      const existingCell = currentFloor.cells[key];
       if (existingCell?.type === 'blocked') {
         return state;
       }
-      const newCells = new Map(state.cells);
-      newCells.delete(key);
-      return { cells: newCells };
+
+      const newCells = { ...currentFloor.cells };
+      delete newCells[key];
+
+      const updatedFloor = { ...currentFloor, cells: newCells };
+      const newFloors = [...state.floors];
+      newFloors[state.currentFloorIndex] = updatedFloor;
+
+      return {
+        floors: newFloors,
+        cells: new Map(Object.entries(newCells)),
+      };
     });
   },
 
   fillRoom: (startX, startY, colorIndex) => {
     const state = get();
+    const currentFloor = state.floors[state.currentFloorIndex];
     const key = createCellKey(startX, startY);
-    const existingCell = state.cells.get(key);
+    const existingCell = currentFloor.cells[key];
 
     // Can't fill on walls or blocked cells
     if (existingCell?.type === 'wall' || existingCell?.type === 'blocked') {
@@ -169,7 +242,7 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
       if (visited.has(cellKey)) continue;
       if (x < 0 || x >= state.gridWidth || y < 0 || y >= state.gridHeight) continue;
 
-      const cell = state.cells.get(cellKey);
+      const cell = currentFloor.cells[cellKey];
       // Stop at walls and blocked cells
       if (cell?.type === 'wall' || cell?.type === 'blocked') continue;
 
@@ -179,9 +252,9 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
       queue.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
     }
 
-    const newCells = new Map(state.cells);
+    const newCells = { ...currentFloor.cells };
     for (const cellKey of roomCells) {
-      newCells.set(cellKey, { type: 'floor', roomId, color: roomColor });
+      newCells[cellKey] = { type: 'floor', roomId, color: roomColor };
     }
 
     const newRoom: Room = {
@@ -192,41 +265,121 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
       perimeter: calculatePerimeter(roomCells, state.gridWidth, state.gridHeight),
     };
 
-    set({
+    const updatedFloor = {
+      ...currentFloor,
       cells: newCells,
-      rooms: [...state.rooms, newRoom],
+      rooms: [...currentFloor.rooms, newRoom],
+    };
+
+    const newFloors = [...state.floors];
+    newFloors[state.currentFloorIndex] = updatedFloor;
+
+    set({
+      floors: newFloors,
+      cells: new Map(Object.entries(newCells)),
+      rooms: updatedFloor.rooms,
     });
   },
 
-  addFurniture: (item) => set((state) => ({
-    furniture: [...state.furniture, item],
-  })),
+  addFurniture: (item) => set((state) => {
+    const currentFloor = state.floors[state.currentFloorIndex];
+    const updatedFloor = {
+      ...currentFloor,
+      furniture: [...currentFloor.furniture, item],
+    };
+    const newFloors = [...state.floors];
+    newFloors[state.currentFloorIndex] = updatedFloor;
+    return {
+      floors: newFloors,
+      furniture: updatedFloor.furniture,
+    };
+  }),
 
-  removeFurniture: (id) => set((state) => ({
-    furniture: state.furniture.filter((f) => f.id !== id),
-  })),
+  removeFurniture: (id) => set((state) => {
+    const currentFloor = state.floors[state.currentFloorIndex];
+    const updatedFloor = {
+      ...currentFloor,
+      furniture: currentFloor.furniture.filter((f) => f.id !== id),
+    };
+    const newFloors = [...state.floors];
+    newFloors[state.currentFloorIndex] = updatedFloor;
+    return {
+      floors: newFloors,
+      furniture: updatedFloor.furniture,
+    };
+  }),
 
-  updateFurniture: (id, updates) => set((state) => ({
-    furniture: state.furniture.map((f) =>
-      f.id === id ? { ...f, ...updates } : f
-    ),
-  })),
+  updateFurniture: (id, updates) => set((state) => {
+    const currentFloor = state.floors[state.currentFloorIndex];
+    const updatedFloor = {
+      ...currentFloor,
+      furniture: currentFloor.furniture.map((f) =>
+        f.id === id ? { ...f, ...updates } : f
+      ),
+    };
+    const newFloors = [...state.floors];
+    newFloors[state.currentFloorIndex] = updatedFloor;
+    return {
+      floors: newFloors,
+      furniture: updatedFloor.furniture,
+    };
+  }),
 
-  addDoor: (door) => set((state) => ({
-    doors: [...state.doors, door],
-  })),
+  addDoor: (door) => set((state) => {
+    const currentFloor = state.floors[state.currentFloorIndex];
+    const updatedFloor = {
+      ...currentFloor,
+      doors: [...currentFloor.doors, door],
+    };
+    const newFloors = [...state.floors];
+    newFloors[state.currentFloorIndex] = updatedFloor;
+    return {
+      floors: newFloors,
+      doors: updatedFloor.doors,
+    };
+  }),
 
-  removeDoor: (id) => set((state) => ({
-    doors: state.doors.filter((d) => d.id !== id),
-  })),
+  removeDoor: (id) => set((state) => {
+    const currentFloor = state.floors[state.currentFloorIndex];
+    const updatedFloor = {
+      ...currentFloor,
+      doors: currentFloor.doors.filter((d) => d.id !== id),
+    };
+    const newFloors = [...state.floors];
+    newFloors[state.currentFloorIndex] = updatedFloor;
+    return {
+      floors: newFloors,
+      doors: updatedFloor.doors,
+    };
+  }),
 
-  addWindow: (window) => set((state) => ({
-    windows: [...state.windows, window],
-  })),
+  addWindow: (window) => set((state) => {
+    const currentFloor = state.floors[state.currentFloorIndex];
+    const updatedFloor = {
+      ...currentFloor,
+      windows: [...currentFloor.windows, window],
+    };
+    const newFloors = [...state.floors];
+    newFloors[state.currentFloorIndex] = updatedFloor;
+    return {
+      floors: newFloors,
+      windows: updatedFloor.windows,
+    };
+  }),
 
-  removeWindow: (id) => set((state) => ({
-    windows: state.windows.filter((w) => w.id !== id),
-  })),
+  removeWindow: (id) => set((state) => {
+    const currentFloor = state.floors[state.currentFloorIndex];
+    const updatedFloor = {
+      ...currentFloor,
+      windows: currentFloor.windows.filter((w) => w.id !== id),
+    };
+    const newFloors = [...state.floors];
+    newFloors[state.currentFloorIndex] = updatedFloor;
+    return {
+      floors: newFloors,
+      windows: updatedFloor.windows,
+    };
+  }),
 
   setHoveredCell: (key) => set({ hoveredCell: key }),
 
@@ -380,9 +533,18 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
       y,
     };
 
-    set((state) => ({
-      furniture: [...state.furniture, newItem],
-    }));
+    const currentFloor = state.floors[state.currentFloorIndex];
+    const updatedFloor = {
+      ...currentFloor,
+      furniture: [...currentFloor.furniture, newItem],
+    };
+    const newFloors = [...state.floors];
+    newFloors[state.currentFloorIndex] = updatedFloor;
+
+    set({
+      floors: newFloors,
+      furniture: updatedFloor.furniture,
+    });
   },
 
   exitPasteMode: () => set({
@@ -411,11 +573,14 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
       houseType: state.houseType,
       gridWidth: state.gridWidth,
       gridHeight: state.gridHeight,
+      floors: state.floors,
+      currentFloorIndex: state.currentFloorIndex,
       cells: new Map(state.cells),
       rooms: [...state.rooms],
       furniture: [...state.furniture],
       doors: [...state.doors],
       windows: [...state.windows],
+      stairs: [...state.stairs],
       selectedCells: new Set(state.selectedCells),
       hoveredCell: state.hoveredCell,
       keyboardFocusedCell: state.keyboardFocusedCell,
@@ -427,37 +592,82 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
     };
   },
 
-  restoreSnapshot: (snapshot) => set({
-    houseType: snapshot.houseType,
-    gridWidth: snapshot.gridWidth,
-    gridHeight: snapshot.gridHeight,
-    cells: new Map(snapshot.cells),
-    rooms: [...snapshot.rooms],
-    furniture: [...snapshot.furniture],
-    doors: [...snapshot.doors],
-    windows: [...snapshot.windows],
-    selectedCells: new Set(snapshot.selectedCells),
-    hoveredCell: snapshot.hoveredCell,
-    keyboardFocusedCell: snapshot.keyboardFocusedCell,
-    clipboardItem: snapshot.clipboardItem,
-    isPasteMode: snapshot.isPasteMode,
-    isGhostPositionValid: snapshot.isGhostPositionValid,
-    isPendingFurnitureValid: snapshot.isPendingFurnitureValid,
-  }),
+  restoreSnapshot: (snapshot) => {
+    // Handle legacy snapshots (without floors)
+    const hasFloors = snapshot.floors && snapshot.floors.length > 0;
+    let floors: FloorData[];
+    let currentFloorIndex = 0;
+
+    if (hasFloors) {
+      floors = snapshot.floors;
+      currentFloorIndex = snapshot.currentFloorIndex ?? 0;
+    } else {
+      // Migrate legacy snapshot to floor 0
+      floors = [{
+        id: 0,
+        name: 'Floor 1',
+        cells: Object.fromEntries(snapshot.cells),
+        rooms: snapshot.rooms,
+        furniture: snapshot.furniture,
+        doors: snapshot.doors,
+        windows: snapshot.windows,
+        stairs: [],
+      }];
+    }
+
+    const computed = getComputedFromFloor(floors, currentFloorIndex);
+
+    set({
+      houseType: snapshot.houseType,
+      gridWidth: snapshot.gridWidth,
+      gridHeight: snapshot.gridHeight,
+      floors,
+      currentFloorIndex,
+      ...computed,
+      selectedCells: new Set(snapshot.selectedCells),
+      hoveredCell: snapshot.hoveredCell,
+      keyboardFocusedCell: snapshot.keyboardFocusedCell,
+      clipboardItem: snapshot.clipboardItem,
+      isPasteMode: snapshot.isPasteMode,
+      isGhostPositionValid: snapshot.isGhostPositionValid,
+      isPendingFurnitureValid: snapshot.isPendingFurnitureValid,
+    });
+  },
 
   clearDesign: () => {
-    set({
-      cells: new Map(),
-      rooms: [],
-      furniture: [],
-      doors: [],
-      windows: [],
-      selectedCells: new Set(),
-      keyboardFocusedCell: null,
-      clipboardItem: null,
-      isPasteMode: false,
-      isGhostPositionValid: true,
-      isPendingFurnitureValid: true,
+    set((state) => {
+      const emptyFloor: FloorData = {
+        id: 0,
+        name: 'Floor 1',
+        cells: {},
+        rooms: [],
+        furniture: [],
+        doors: [],
+        windows: [],
+        stairs: [],
+      };
+
+      // Keep blocked cells in first floor
+      const blockedCells = getBlockedCells(state.houseType);
+      const cellsWithBlocked: Record<string, CellData> = {};
+      blockedCells.forEach((key) => {
+        cellsWithBlocked[key] = { type: 'blocked' };
+      });
+      emptyFloor.cells = cellsWithBlocked;
+
+      const computed = getComputedFromFloor([emptyFloor], 0);
+
+      return {
+        floors: [emptyFloor],
+        currentFloorIndex: 0,
+        ...computed,
+        selectedCells: new Set(),
+        keyboardFocusedCell: null,
+        clipboardItem: null,
+        isPasteMode: false,
+        isGhostPositionValid: true,
+        isPendingFurnitureValid: true,
+      };
     });
   },
 
@@ -485,23 +695,47 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
       cells.set(key, { type: 'blocked' });
     });
 
-    // Apply the template to the store
-    set({
-      cells,
+    // Update current floor with template
+    const currentFloor = state.floors[state.currentFloorIndex];
+    const updatedFloor = {
+      ...currentFloor,
+      cells: Object.fromEntries(cells),
       rooms,
       doors,
-      windows: [], // Clear windows
-      furniture: [], // Clear furniture
+      windows: [],
+      furniture: [],
+    };
+
+    const newFloors = [...state.floors];
+    newFloors[state.currentFloorIndex] = updatedFloor;
+
+    set({
+      floors: newFloors,
+      cells: new Map(Object.entries(updatedFloor.cells)),
+      rooms: updatedFloor.rooms,
+      doors: updatedFloor.doors,
+      windows: updatedFloor.windows,
+      furniture: updatedFloor.furniture,
       selectedCells: new Set(),
     });
   },
 
   setRoomType: (roomId, roomType) => {
-    set((state) => ({
-      rooms: state.rooms.map((room) =>
-        room.id === roomId ? { ...room, roomType } : room
-      ),
-    }));
+    set((state) => {
+      const currentFloor = state.floors[state.currentFloorIndex];
+      const updatedFloor = {
+        ...currentFloor,
+        rooms: currentFloor.rooms.map((room) =>
+          room.id === roomId ? { ...room, roomType } : room
+        ),
+      };
+      const newFloors = [...state.floors];
+      newFloors[state.currentFloorIndex] = updatedFloor;
+      return {
+        floors: newFloors,
+        rooms: updatedFloor.rooms,
+      };
+    });
   },
 
   getRoomTypeCount: (roomType) => {
@@ -523,6 +757,158 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
 
   markFirstRoomCreated: () => {
     set({ hasCreatedFirstRoom: true });
+  },
+
+  // Floor management
+  setCurrentFloor: (index: number) => {
+    set((state) => {
+      if (index < 0 || index >= state.floors.length) return state;
+
+      const computed = getComputedFromFloor(state.floors, index);
+
+      return {
+        currentFloorIndex: index,
+        ...computed,
+        selectedCells: new Set(),
+        keyboardFocusedCell: null,
+        hoveredCell: null,
+      };
+    });
+  },
+
+  addFloor: () => {
+    set((state) => {
+      if (state.floors.length >= 3) return state; // MAX_FLOORS = 3
+
+      const blockedCells = getBlockedCells(state.houseType);
+      const cellsWithBlocked: Record<string, CellData> = {};
+      blockedCells.forEach((key) => {
+        cellsWithBlocked[key] = { type: 'blocked' };
+      });
+
+      // Create stairs connecting to the new floor
+      // Stairs will be placed at a corner of the current floor, going up to the new floor
+      const fromFloorIndex = state.currentFloorIndex;
+      const toFloorIndex = state.floors.length;
+
+      // Stair dimensions - 2x3 cells
+      const stairWidth = 2;
+      const stairDepth = 3;
+      const stairId = `stairs_${Date.now()}`;
+
+      // Position stairs in the corner (avoiding blocked cells if possible)
+      const stairX = 1; // Offset from edge
+      const stairY = 1; // Offset from edge
+
+      const newStairs: StairElement = {
+        id: stairId,
+        x: stairX,
+        y: stairY,
+        width: stairWidth,
+        depth: stairDepth,
+        fromFloor: fromFloorIndex,
+        toFloor: toFloorIndex,
+      };
+
+      // Update the floor below to include the stairs
+      const floorBelow = { ...state.floors[fromFloorIndex] };
+      if (!floorBelow.stairs) floorBelow.stairs = [];
+      floorBelow.stairs = [...floorBelow.stairs, newStairs];
+
+      const newFloor: FloorData = {
+        id: state.floors.length,
+        name: `Floor ${state.floors.length + 1}`,
+        cells: cellsWithBlocked,
+        rooms: [],
+        furniture: [],
+        doors: [],
+        windows: [],
+        stairs: [],
+      };
+
+      const newFloors = [...state.floors];
+      newFloors[fromFloorIndex] = floorBelow;
+      newFloors.push(newFloor);
+
+      return {
+        floors: newFloors,
+      };
+    });
+  },
+
+  removeFloor: (index: number) => {
+    set((state) => {
+      // Can't remove the last floor
+      if (state.floors.length <= 1) return state;
+      // Can't remove index out of bounds
+      if (index < 0 || index >= state.floors.length) return state;
+
+      const newFloors = state.floors.filter((_, i) => i !== index);
+      const newIndex = Math.min(index, newFloors.length - 1);
+      const computed = getComputedFromFloor(newFloors, newIndex);
+
+      return {
+        floors: newFloors,
+        currentFloorIndex: newIndex,
+        ...computed,
+        selectedCells: new Set(),
+        keyboardFocusedCell: null,
+        hoveredCell: null,
+      };
+    });
+  },
+
+  renameFloor: (index: number, name: string) => {
+    set((state) => {
+      if (index < 0 || index >= state.floors.length) return state;
+
+      const newFloors = [...state.floors];
+      newFloors[index] = { ...newFloors[index], name };
+
+      return { floors: newFloors };
+    });
+  },
+
+  getCurrentFloor: () => {
+    const state = get();
+    return state.floors[state.currentFloorIndex];
+  },
+
+  // Stair management
+  addStairs: (stairs) => {
+    set((state) => {
+      // Add stairs to the floor they originate from
+      const floorIndex = stairs.fromFloor;
+      if (floorIndex < 0 || floorIndex >= state.floors.length) return state;
+
+      const newFloor = { ...state.floors[floorIndex] };
+      if (!newFloor.stairs) newFloor.stairs = [];
+      newFloor.stairs = [...newFloor.stairs, { ...stairs, id: `stairs_${Date.now()}` }];
+
+      const newFloors = [...state.floors];
+      newFloors[floorIndex] = newFloor;
+
+      return { floors: newFloors };
+    });
+  },
+
+  removeStairs: (id) => {
+    set((state) => {
+      // Find and remove stairs from whichever floor has them
+      for (let i = 0; i < state.floors.length; i++) {
+        const floor = state.floors[i];
+        if (floor.stairs?.some(s => s.id === id)) {
+          const newFloor = {
+            ...floor,
+            stairs: floor.stairs.filter(s => s.id !== id),
+          };
+          const newFloors = [...state.floors];
+          newFloors[i] = newFloor;
+          return { floors: newFloors };
+        }
+      }
+      return state;
+    });
   },
 }));
 

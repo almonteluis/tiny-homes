@@ -2,6 +2,7 @@ import { Home, ChevronRight, FileText } from "lucide-react";
 import { useDesignStore } from "../../stores/designStore";
 import { getHouseConfig } from "../../constants/houseTypes";
 import { StreakDisplay } from "./StreakDisplay";
+import { FloorSelector } from "./FloorSelector";
 
 export function Header() {
   const { houseType, cells, rooms } = useDesignStore();
@@ -57,6 +58,11 @@ export function Header() {
             <StreakDisplay compact />
           </div>
 
+          {/* Floor Selector */}
+          <div className="px-3">
+            <FloorSelector />
+          </div>
+
           {/* Size */}
           <div className="flex items-center gap-2 px-4">
             <FileText size={12} className="text-primary/30" strokeWidth={2} />
@@ -104,7 +110,8 @@ export function Header() {
         {/* Mobile stats - condensed */}
         <div className="flex sm:hidden items-center gap-2 px-3 py-2">
           <StreakDisplay compact className="mr-2" />
-          <div className="flex items-center gap-1.5 bg-[#2D5A3D]/5 rounded px-2 py-1">
+          <FloorSelector className="scale-90 origin-left" />
+          <div className="flex items-center gap-1.5 bg-[#2D5A3D]/5 rounded px-2 py-1 ml-auto">
             <span className="text-[8px] text-primary/40">Area</span>
             <span className="text-sm font-bold text-primary font-mono">
               {totalArea}

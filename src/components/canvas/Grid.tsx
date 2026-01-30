@@ -14,6 +14,7 @@ import {
   blockedColor,
 } from "../../constants/colors";
 import { LegoBrick } from "./LegoBrick";
+import { Stairs3D } from "./Stairs3D";
 import { getFurnitureDefinition } from "../../constants/furniture";
 
 // Detect cells that are enclosed by walls (not reachable from grid edges)
@@ -99,6 +100,7 @@ export function Grid() {
     setHoveredCell,
     setKeyboardFocusedCell,
     rooms,
+    stairs,
   } = useDesignStore();
 
   const { currentTool, roomColorIndex, pendingFurnitureType } = useToolStore();
@@ -663,6 +665,11 @@ export function Grid() {
 
       {/* Pending furniture placement ghost preview */}
       <PendingFurnitureGhost />
+
+      {/* Stairs */}
+      {stairs?.map((stair) => (
+        <Stairs3D key={stair.id} stairs={stair} />
+      ))}
     </group>
   );
 }

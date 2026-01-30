@@ -101,4 +101,30 @@ export interface DesignSave {
   questions: Question[];
   createdAt: number;
   updatedAt: number;
+  floors?: FloorData[];
+  currentFloorIndex?: number;
 }
+
+// Multi-floor support
+export interface FloorData {
+  id: number;
+  name: string;
+  cells: Record<string, CellData>;
+  rooms: Room[];
+  furniture: FurnitureItem[];
+  doors: DoorElement[];
+  windows: WindowElement[];
+  stairs?: StairElement[];
+}
+
+export interface StairElement {
+  id: string;
+  x: number;
+  y: number;
+  width: number;
+  depth: number;
+  fromFloor: number;
+  toFloor: number;
+}
+
+export const MAX_FLOORS = 3;

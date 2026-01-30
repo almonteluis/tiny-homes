@@ -43,6 +43,9 @@ export function useKeyboardShortcuts(performAutoSave?: () => void) {
     exitPasteMode,
     updateGhostValidity,
     updatePendingFurnitureValidity,
+    floors,
+    currentFloorIndex,
+    setCurrentFloor,
   } = useDesignStore();
   const { currentTool, roomColorIndex, pendingFurnitureType, setPendingFurniture } = useToolStore();
   const { selectedFurnitureId, clearSelection } = useSelectionStore();
@@ -270,6 +273,19 @@ export function useKeyboardShortcuts(performAutoSave?: () => void) {
         }
       }
 
+      // Floor navigation with PageUp/PageDown (always available when playing)
+      if (gameState === 'playing' && floors.length > 1) {
+        if (e.key === 'PageUp' || e.key === 'PageDown') {
+          e.preventDefault();
+          const direction = e.key === 'PageUp' ? -1 : 1;
+          const newFloorIndex = currentFloorIndex + direction;
+          if (newFloorIndex >= 0 && newFloorIndex < floors.length) {
+            setCurrentFloor(newFloorIndex);
+          }
+          return;
+        }
+      }
+
       // Tool shortcuts (only when playing)
       if (gameState === 'playing') {
         const tool = toolShortcuts[e.key.toLowerCase()];
@@ -313,6 +329,9 @@ export function useKeyboardShortcuts(performAutoSave?: () => void) {
     updatePendingFurnitureValidity,
     pendingFurnitureType,
     setPendingFurniture,
+    floors,
+    currentFloorIndex,
+    setCurrentFloor,
   ]);
 
   // Initialize keyboard focus when pending furniture is set

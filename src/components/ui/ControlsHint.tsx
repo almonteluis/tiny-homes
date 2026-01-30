@@ -1,4 +1,4 @@
-import { MousePointer, Move, ZoomIn, RotateCw, Keyboard, CornerDownLeft, Copy } from 'lucide-react';
+import { MousePointer, Move, ZoomIn, RotateCw, Keyboard, CornerDownLeft, Copy, Layers } from 'lucide-react';
 
 export function ControlsHint() {
   return (
@@ -41,6 +41,13 @@ export function ControlsHint() {
           <div className="flex items-center gap-1.5">
             <span className="text-white/30">R</span>
             <span className="text-white/30">rotate</span>
+          </div>
+        </div>
+        <div className="flex items-center gap-3 text-xs text-white/50 font-mono pt-1 border-t border-white/10">
+          <div className="flex items-center gap-1.5">
+            <Layers size={11} className="text-accent" />
+            <span className="text-white/30">PgUp/PgDn</span>
+            <span className="text-white/30">floors</span>
           </div>
         </div>
       </div>

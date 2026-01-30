@@ -1,5 +1,5 @@
-import { useRef, useMemo, useCallback, useEffect } from "react";
-import { ThreeEvent } from "@react-three/fiber";
+import { useRef, useMemo, useCallback, useEffect, useState } from "react";
+import { ThreeEvent, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { useDesignStore } from "../../stores/designStore";
 import { useToolStore } from "../../stores/toolStore";
@@ -14,6 +14,7 @@ import {
   blockedColor,
 } from "../../constants/colors";
 import { LegoBrick } from "./LegoBrick";
+import { getFurnitureDefinition } from "../../constants/furniture";
 
 // Detect cells that are enclosed by walls (not reachable from grid edges)
 function findEnclosedCells(
@@ -87,14 +88,20 @@ export function Grid() {
     gridHeight,
     cells,
     hoveredCell,
+    keyboardFocusedCell,
+    clipboardItem,
+    isPasteMode,
+    isGhostPositionValid,
+    isPendingFurnitureValid,
     setCell,
     clearCell,
     fillRoom,
     setHoveredCell,
+    setKeyboardFocusedCell,
     rooms,
   } = useDesignStore();
 
-  const { currentTool, roomColorIndex } = useToolStore();
+  const { currentTool, roomColorIndex, pendingFurnitureType } = useToolStore();
   const { pushState } = useHistoryStore();
   const { clearSelection } = useSelectionStore();
   const { openSelector: openRoomTypeSelector } = useRoomTypeSelectorStore();
@@ -271,6 +278,10 @@ export function Grid() {
       const cell = getCellFromPoint(e.point);
       if (cell) {
         setHoveredCell(`${cell[0]},${cell[1]}`);
+        // Clear keyboard focus when user moves mouse
+        if (keyboardFocusedCell !== null) {
+          setKeyboardFocusedCell(null);
+        }
         if (
           isPainting.current &&
           (currentTool === "wall" || currentTool === "erase")
@@ -281,7 +292,7 @@ export function Grid() {
         setHoveredCell(null);
       }
     },
-    [getCellFromPoint, currentTool, handleCellAction, setHoveredCell],
+    [getCellFromPoint, currentTool, handleCellAction, setHoveredCell, keyboardFocusedCell, setKeyboardFocusedCell],
   );
 
   const handlePointerUp = useCallback(() => {
@@ -379,6 +390,210 @@ export function Grid() {
     );
   }, [hoveredCell, currentTool, roomColorIndex]);
 
+  // Keyboard focus indicator component (with animation via useFrame)
+  const KeyboardFocusIndicator = useMemo(() => {
+    return function KeyboardFocusIndicator() {
+      const [pulseScale, setPulseScale] = useState(1);
+
+      useFrame((state) => {
+        const scale = 1 + Math.sin(state.clock.elapsedTime * 3) * 0.05;
+        setPulseScale(scale);
+      });
+
+      if (!keyboardFocusedCell) return null;
+      const { x, y } = keyboardFocusedCell;
+
+      // Focus indicator color - brighter than hover
+      let focusColor: string = colors.primary;
+      if (currentTool === "erase") focusColor = colors.danger;
+      if (currentTool === "fill") focusColor = colors.rooms[roomColorIndex];
+
+      return (
+        <group>
+          {/* Corner brackets to indicate keyboard control */}
+          <mesh position={[x, 0.05, y]} scale={pulseScale}>
+            <boxGeometry args={[0.3, 0.1, 0.1]} />
+            <meshBasicMaterial color={focusColor} transparent opacity={0.9} />
+          </mesh>
+          <mesh position={[x, 0.05, y]} scale={pulseScale}>
+            <boxGeometry args={[0.1, 0.1, 0.3]} />
+            <meshBasicMaterial color={focusColor} transparent opacity={0.9} />
+          </mesh>
+          <mesh position={[x + 1, 0.05, y]} scale={pulseScale}>
+            <boxGeometry args={[0.3, 0.1, 0.1]} />
+            <meshBasicMaterial color={focusColor} transparent opacity={0.9} />
+          </mesh>
+          <mesh position={[x + 1, 0.05, y]} scale={pulseScale}>
+            <boxGeometry args={[0.1, 0.1, 0.3]} />
+            <meshBasicMaterial color={focusColor} transparent opacity={0.9} />
+          </mesh>
+          <mesh position={[x, 0.05, y + 1]} scale={pulseScale}>
+            <boxGeometry args={[0.3, 0.1, 0.1]} />
+            <meshBasicMaterial color={focusColor} transparent opacity={0.9} />
+          </mesh>
+          <mesh position={[x, 0.05, y + 1]} scale={pulseScale}>
+            <boxGeometry args={[0.1, 0.1, 0.3]} />
+            <meshBasicMaterial color={focusColor} transparent opacity={0.9} />
+          </mesh>
+          <mesh position={[x + 1, 0.05, y + 1]} scale={pulseScale}>
+            <boxGeometry args={[0.3, 0.1, 0.1]} />
+            <meshBasicMaterial color={focusColor} transparent opacity={0.9} />
+          </mesh>
+          <mesh position={[x + 1, 0.05, y + 1]} scale={pulseScale}>
+            <boxGeometry args={[0.1, 0.1, 0.3]} />
+            <meshBasicMaterial color={focusColor} transparent opacity={0.9} />
+          </mesh>
+          {/* Subtle center highlight */}
+          <mesh position={[x + 0.5, 0.04, y + 0.5]} rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[0.8, 0.8]} />
+            <meshBasicMaterial
+              color={focusColor}
+              transparent
+              opacity={0.2}
+              side={THREE.DoubleSide}
+            />
+          </mesh>
+        </group>
+      );
+    };
+  }, [keyboardFocusedCell, currentTool, roomColorIndex]);
+
+  // Paste mode ghost preview
+  const PasteModeGhost = useMemo(() => {
+    return function PasteModeGhost() {
+      const [pulseScale, setPulseScale] = useState(1);
+
+      useFrame((state) => {
+        const scale = 1 + Math.sin(state.clock.elapsedTime * 4) * 0.03;
+        setPulseScale(scale);
+      });
+
+      if (!isPasteMode || !clipboardItem || !keyboardFocusedCell) return null;
+
+      const definition = getFurnitureDefinition(clipboardItem.type);
+      if (!definition) return null;
+
+      const itemWidth = clipboardItem.rotation % 180 === 0
+        ? definition.width
+        : definition.height;
+      const itemDepth = clipboardItem.rotation % 180 === 0
+        ? definition.height
+        : definition.width;
+      const itemHeight = definition.modelHeight;
+      const { x, y } = keyboardFocusedCell;
+
+      // Use red color when position is invalid, otherwise primary color
+      const ghostColor = isGhostPositionValid ? colors.primary : colors.danger;
+
+      return (
+        <group position={[x + itemWidth / 2, 0, y + itemDepth / 2]} scale={pulseScale}>
+          {/* Ghost furniture preview */}
+          <LegoBrick
+            width={itemWidth}
+            height={itemHeight}
+            depth={itemDepth}
+            color={isGhostPositionValid ? definition.color : colors.danger}
+            position={[0, 0, 0]}
+            transparent={true}
+            opacity={isGhostPositionValid ? 0.4 : 0.3}
+          />
+
+          {/* Selection outline */}
+          <lineSegments position={[0, itemHeight / 2, 0]}>
+            <edgesGeometry
+              args={[new THREE.BoxGeometry(itemWidth + 0.1, itemHeight + 0.1, itemDepth + 0.1)]}
+            />
+            <lineBasicMaterial color={ghostColor} linewidth={2} opacity={0.9} transparent />
+          </lineSegments>
+
+          {/* Corner accents for paste mode */}
+          <mesh position={[itemWidth / 2, 0.05, itemDepth / 2]}>
+            <boxGeometry args={[0.2, 0.1, 0.2]} />
+            <meshBasicMaterial color={ghostColor} opacity={0.9} transparent />
+          </mesh>
+          <mesh position={[-itemWidth / 2, 0.05, itemDepth / 2]}>
+            <boxGeometry args={[0.2, 0.1, 0.2]} />
+            <meshBasicMaterial color={ghostColor} opacity={0.9} transparent />
+          </mesh>
+          <mesh position={[itemWidth / 2, 0.05, -itemDepth / 2]}>
+            <boxGeometry args={[0.2, 0.1, 0.2]} />
+            <meshBasicMaterial color={ghostColor} opacity={0.9} transparent />
+          </mesh>
+          <mesh position={[-itemWidth / 2, 0.05, -itemDepth / 2]}>
+            <boxGeometry args={[0.2, 0.1, 0.2]} />
+            <meshBasicMaterial color={ghostColor} opacity={0.9} transparent />
+          </mesh>
+        </group>
+      );
+    };
+  }, [isPasteMode, clipboardItem, keyboardFocusedCell, isGhostPositionValid]);
+
+  // Pending furniture placement ghost preview
+  const PendingFurnitureGhost = useMemo(() => {
+    return function PendingFurnitureGhost() {
+      const [pulseScale, setPulseScale] = useState(1);
+
+      useFrame((state) => {
+        const scale = 1 + Math.sin(state.clock.elapsedTime * 4) * 0.03;
+        setPulseScale(scale);
+      });
+
+      if (!pendingFurnitureType || !keyboardFocusedCell) return null;
+
+      const definition = getFurnitureDefinition(pendingFurnitureType);
+      if (!definition) return null;
+
+      const itemWidth = definition.width;
+      const itemDepth = definition.height;
+      const itemHeight = definition.modelHeight;
+      const { x, y } = keyboardFocusedCell;
+
+      // Use red color when position is invalid, otherwise primary color
+      const ghostColor = isPendingFurnitureValid ? colors.primary : colors.danger;
+
+      return (
+        <group position={[x + itemWidth / 2, 0, y + itemDepth / 2]} scale={pulseScale}>
+          {/* Ghost furniture preview */}
+          <LegoBrick
+            width={itemWidth}
+            height={itemHeight}
+            depth={itemDepth}
+            color={isPendingFurnitureValid ? definition.color : colors.danger}
+            position={[0, 0, 0]}
+            transparent={true}
+            opacity={isPendingFurnitureValid ? 0.4 : 0.3}
+          />
+
+          {/* Selection outline */}
+          <lineSegments position={[0, itemHeight / 2, 0]}>
+            <edgesGeometry
+              args={[new THREE.BoxGeometry(itemWidth + 0.1, itemHeight + 0.1, itemDepth + 0.1)]}
+            />
+            <lineBasicMaterial color={ghostColor} linewidth={2} opacity={0.9} transparent />
+          </lineSegments>
+
+          {/* Corner accents for pending furniture mode */}
+          <mesh position={[itemWidth / 2, 0.05, itemDepth / 2]}>
+            <boxGeometry args={[0.2, 0.1, 0.2]} />
+            <meshBasicMaterial color={ghostColor} opacity={0.9} transparent />
+          </mesh>
+          <mesh position={[-itemWidth / 2, 0.05, itemDepth / 2]}>
+            <boxGeometry args={[0.2, 0.1, 0.2]} />
+            <meshBasicMaterial color={ghostColor} opacity={0.9} transparent />
+          </mesh>
+          <mesh position={[itemWidth / 2, 0.05, -itemDepth / 2]}>
+            <boxGeometry args={[0.2, 0.1, 0.2]} />
+            <meshBasicMaterial color={ghostColor} opacity={0.9} transparent />
+          </mesh>
+          <mesh position={[-itemWidth / 2, 0.05, -itemDepth / 2]}>
+            <boxGeometry args={[0.2, 0.1, 0.2]} />
+            <meshBasicMaterial color={ghostColor} opacity={0.9} transparent />
+          </mesh>
+        </group>
+      );
+    };
+  }, [pendingFurnitureType, keyboardFocusedCell, isPendingFurnitureValid]);
+
   // Detect and highlight enclosed areas (ready for fill)
   const enclosedCellsMeshes = useMemo(() => {
     const enclosedCells = findEnclosedCells(cells, gridWidth, gridHeight);
@@ -439,6 +654,15 @@ export function Grid() {
 
       {/* Hover indicator */}
       {hoverMesh}
+
+      {/* Keyboard focus indicator */}
+      <KeyboardFocusIndicator />
+
+      {/* Paste mode ghost preview */}
+      <PasteModeGhost />
+
+      {/* Pending furniture placement ghost preview */}
+      <PendingFurnitureGhost />
     </group>
   );
 }

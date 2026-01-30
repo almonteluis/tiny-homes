@@ -9,9 +9,10 @@ import {
   X,
 } from 'lucide-react';
 import { useToolStore } from '../../stores/toolStore';
-import { useDesignStore } from '../../stores/designStore';
 import { furnitureLibrary, furnitureCategories, type FurnitureDefinition } from '../../constants/furniture';
-import type { FurnitureItem } from '../../types';
+
+// Drag data transfer identifier
+const FURNITURE_DRAG_TYPE = 'application/tiny-homes.furniture';
 
 interface FurniturePanelProps {
   isOpen: boolean;
@@ -29,25 +30,34 @@ const categoryIcons: Record<string, React.ReactNode> = {
 
 export function FurniturePanel({ isOpen, onClose }: FurniturePanelProps) {
   const [activeCategory, setActiveCategory] = useState<string>('bedroom');
-  const { setSelectedFurniture } = useToolStore();
-  const { addFurniture, gridWidth, gridHeight } = useDesignStore();
+  const { setPendingFurniture, setDragState } = useToolStore();
 
   if (!isOpen) return null;
 
   const filteredFurniture = furnitureLibrary.filter(f => f.category === activeCategory);
 
   const handleAddFurniture = (furniture: FurnitureDefinition) => {
-    const newItem: FurnitureItem = {
-      id: `furniture_${Date.now()}`,
-      type: furniture.type,
-      x: Math.floor(gridWidth / 2 - furniture.width / 2),
-      y: Math.floor(gridHeight / 2 - furniture.height / 2),
-      width: furniture.width,
-      height: furniture.height,
-      rotation: 0,
-    };
-    addFurniture(newItem);
-    setSelectedFurniture(furniture.type);
+    // Set as pending furniture - will be placed with keyboard at cursor position
+    setPendingFurniture(furniture.type);
+    onClose();
+  };
+
+  const handleDragStart = (e: React.DragEvent, furniture: FurnitureDefinition) => {
+    e.dataTransfer.effectAllowed = 'copy';
+    e.dataTransfer.setData(FURNITURE_DRAG_TYPE, furniture.type);
+    setDragState({
+      isDragging: true,
+      draggedFurnitureType: furniture.type,
+      dragPosition: null,
+    });
+  };
+
+  const handleDragEnd = () => {
+    setDragState({
+      isDragging: false,
+      draggedFurnitureType: null,
+      dragPosition: null,
+    });
   };
 
   return (
@@ -92,31 +102,42 @@ export function FurniturePanel({ isOpen, onClose }: FurniturePanelProps) {
       <div className="p-3 max-h-80 overflow-y-auto custom-scrollbar">
         <div className="grid grid-cols-2 gap-2">
           {filteredFurniture.map((furniture) => (
-            <button
+            <div
               key={furniture.type}
-              onClick={() => handleAddFurniture(furniture)}
-              aria-label={`Add ${furniture.name}, ${furniture.width} by ${furniture.height} feet`}
-              className="group p-3 rounded-xl border-2 border-gray-100 hover:border-primary
-                bg-white hover:bg-primary/5 transition-all cursor-pointer text-left"
+              draggable
+              onDragStart={(e) => handleDragStart(e, furniture)}
+              onDragEnd={handleDragEnd}
+              className="relative group cursor-grab active:cursor-grabbing"
             >
-              {/* Color preview box */}
-              <div
-                className="w-full aspect-square rounded-lg mb-2 flex items-center justify-center
-                  group-hover:scale-105 transition-transform"
-                style={{ backgroundColor: furniture.color + '20' }}
+              <button
+                onClick={() => handleAddFurniture(furniture)}
+                aria-label={`Add ${furniture.name}, ${furniture.width} by ${furniture.height} feet`}
+                className="w-full p-3 rounded-xl border-2 border-gray-100 group-hover:border-primary
+                  bg-white group-hover:bg-primary/5 transition-all text-left active:scale-95 active:opacity-80"
               >
+                {/* Color preview box */}
                 <div
-                  className="w-3/4 h-3/4 rounded"
-                  style={{ backgroundColor: furniture.color }}
-                />
+                  className="w-full aspect-square rounded-lg mb-2 flex items-center justify-center
+                  group-hover:scale-105 transition-transform"
+                  style={{ backgroundColor: furniture.color + '20' }}
+                >
+                  <div
+                    className="w-3/4 h-3/4 rounded shadow-sm"
+                    style={{ backgroundColor: furniture.color }}
+                  />
+                </div>
+                <div className="text-sm font-medium text-gray-800 truncate">
+                  {furniture.name}
+                </div>
+                <div className="text-xs text-gray-400">
+                  {furniture.width} x {furniture.height} ft
+                </div>
+              </button>
+              {/* Drag indicator */}
+              <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                <div className="w-2 h-2 rounded-full bg-primary/40" />
               </div>
-              <div className="text-sm font-medium text-gray-800 truncate">
-                {furniture.name}
-              </div>
-              <div className="text-xs text-gray-400">
-                {furniture.width} x {furniture.height} ft
-              </div>
-            </button>
+            </div>
           ))}
         </div>
 
@@ -129,7 +150,7 @@ export function FurniturePanel({ isOpen, onClose }: FurniturePanelProps) {
 
       {/* Help text */}
       <div className="px-4 py-2 bg-gray-50 border-t border-gray-100 text-xs text-gray-500">
-        Click an item to add it to your design
+        Click or drag an item to add it to your design
       </div>
     </div>
   );

@@ -17,6 +17,8 @@ import { useSelectionStore } from "../../stores/selectionStore";
 import { useAdaptiveQuality } from "../../hooks/useAdaptiveQuality";
 import { useJuice } from "../../hooks/useJuice";
 import { Compass } from "lucide-react";
+import { getFurnitureDefinition } from "../../constants/furniture";
+import type { FurnitureType } from "../../types";
 
 // Haptic feedback helper
 const triggerHaptic = (type: "light" | "medium" | "heavy" = "light") => {
@@ -29,7 +31,7 @@ const triggerHaptic = (type: "light" | "medium" | "heavy" = "light") => {
 // Scale marker for technical feel
 function ScaleMarker() {
   return (
-    <div className="absolute bottom-4 left-4 opacity-40 pointer-events-none text-[#1E3A5F]">
+    <div className="absolute bottom-4 left-4 opacity-40 pointer-events-none text-[#1E3A5F] z-0">
       <svg viewBox="0 0 60 16" className="w-20 h-4">
         <line
           x1="0"
@@ -80,6 +82,74 @@ function ScaleMarker() {
           1:50
         </text>
       </svg>
+    </div>
+  );
+}
+
+// Hook to track mouse position during drag
+function useDragPosition() {
+  const [position, setPosition] = useState<{ x: number; y: number } | null>(null);
+
+  useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      setPosition({ x: e.clientX, y: e.clientY });
+    };
+
+    const handleDragEnd = () => {
+      setPosition(null);
+    };
+
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('dragend', handleDragEnd);
+
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('dragend', handleDragEnd);
+    };
+  }, []);
+
+  return position;
+}
+
+// 2D Drag ghost preview component
+interface DragGhostPreviewProps {
+  furnitureType: FurnitureType;
+}
+
+function DragGhostPreview({ furnitureType }: DragGhostPreviewProps) {
+  const mousePos = useDragPosition();
+  const definition = getFurnitureDefinition(furnitureType);
+
+  if (!definition || !mousePos) return null;
+
+  // Scale factor based on furniture size (visual only)
+  const scale = 0.8 + (definition.width * definition.height) * 0.05;
+
+  return (
+    <div
+      className="fixed pointer-events-none z-[100] transition-transform duration-75"
+      style={{
+        left: mousePos.x - 40,
+        top: mousePos.y - 40,
+        transform: `scale(${scale})`,
+      }}
+    >
+      <div
+        className="w-20 h-20 rounded-xl shadow-2xl border-2 flex items-center justify-center"
+        style={{
+          backgroundColor: definition.color + '30',
+          borderColor: definition.color,
+        }}
+      >
+        <div
+          className="w-14 h-14 rounded shadow-lg"
+          style={{ backgroundColor: definition.color }}
+        />
+      </div>
+      {/* Size label */}
+      <div className="absolute -bottom-6 left-1/2 -translate-x-1/2 text-[10px] font-mono text-gray-600 bg-white/90 px-2 py-0.5 rounded-full whitespace-nowrap">
+        {definition.width} x {definition.height}
+      </div>
     </div>
   );
 }
@@ -178,8 +248,8 @@ function JuiceParticles() {
 
 function SceneContent() {
   const { gridWidth, gridHeight, furniture, houseType } = useDesignStore();
-  const { currentTool } = useToolStore();
-  const { isDragging } = useSelectionStore();
+  const { currentTool, dragState } = useToolStore();
+  const { isDragging: isSelectionDragging } = useSelectionStore();
   const controlsRef = useRef<any>(null);
   const quality = useAdaptiveQuality();
 
@@ -189,7 +259,7 @@ function SceneContent() {
     [quality.shadowMapSize],
   );
 
-  const cameraEnabled = currentTool === "select" && !isDragging;
+  const cameraEnabled = currentTool === "select" && !isSelectionDragging && !dragState.isDragging;
 
   // Touch gesture detection for haptic feedback
   useEffect(() => {
@@ -304,6 +374,10 @@ function SceneContent() {
 
 export function Scene() {
   const quality = useAdaptiveQuality();
+  const { gridWidth, gridHeight } = useDesignStore();
+  const { dragState, setDragState } = useToolStore();
+  const { addFurniture } = useDesignStore();
+  const { trigger } = useJuice();
 
   // Memoize canvas settings based on quality
   const canvasSettings = useMemo(
@@ -318,9 +392,89 @@ export function Scene() {
     [quality],
   );
 
+  // Drop handling state
+  const [isDragOver, setIsDragOver] = useState(false);
+  const [shakeCanvas, setShakeCanvas] = useState(false);
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    console.log('[Scene] Drag over:', { dragState, isDragging: dragState.isDragging });
+    if (dragState.isDragging) {
+      setIsDragOver(true);
+    }
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    // Only clear drag over if we're actually leaving the container
+    // not just entering a child element
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX;
+    const y = e.clientY;
+
+    // Check if mouse is outside the container bounds
+    if (x < rect.left || x >= rect.right || y < rect.top || y >= rect.bottom) {
+      setIsDragOver(false);
+    }
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragOver(false);
+
+    const furnitureType = dragState.draggedFurnitureType;
+    console.log('[Scene] Drop event:', { furnitureType, dragState });
+    if (!furnitureType) return;
+
+    // Calculate grid position from client coordinates
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    // Convert to grid coordinates
+    const gridX = Math.floor((x / rect.width) * gridWidth);
+    const gridY = Math.floor((y / rect.height) * gridHeight);
+
+    console.log('[Scene] Calculated position:', { clientX: e.clientX, clientY: e.clientY, x, y, gridX, gridY, gridWidth, gridHeight });
+
+    // Add furniture
+    const definition = getFurnitureDefinition(furnitureType);
+    console.log('[Scene] Furniture definition:', definition);
+    if (definition && gridX >= 0 && gridX + definition.width <= gridWidth && gridY >= 0 && gridY + definition.height <= gridHeight) {
+      console.log('[Scene] Placing furniture at:', gridX, gridY);
+      addFurniture({
+        id: `furniture_${Date.now()}`,
+        type: furnitureType,
+        x: gridX,
+        y: gridY,
+        width: definition.width,
+        height: definition.height,
+        rotation: 0,
+      });
+
+      // Trigger shake effect
+      setShakeCanvas(true);
+      setTimeout(() => setShakeCanvas(false), 300);
+
+      // Trigger lego dust particles
+      trigger('place_item', [gridX + definition.width / 2, 0.5, gridY + definition.height / 2]);
+    } else {
+      console.log('[Scene] Cannot place - out of bounds or no definition');
+    }
+
+    // Clear drag state
+    setDragState({
+      isDragging: false,
+      draggedFurnitureType: null,
+      dragPosition: null,
+    });
+  };
+
   return (
     <div
       className="relative w-full h-full overflow-hidden"
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
       style={{
         // Lego baseplate green or "playroom" style
         backgroundColor: "#f0f4f8",
@@ -373,10 +527,32 @@ export function Scene() {
         </div>
       </div>
 
-      {/* Canvas */}
-      <Canvas className="touch-none relative z-10" {...canvasSettings}>
-        <SceneContent />
-      </Canvas>
+      {/* 2D Drag ghost preview */}
+      {dragState.isDragging && dragState.draggedFurnitureType && (
+        <DragGhostPreview
+          furnitureType={dragState.draggedFurnitureType}
+        />
+      )}
+
+      {/* Drag overlay */}
+      {isDragOver && (
+        <div className="absolute inset-0 pointer-events-none flex items-center justify-center z-50">
+          <div className="bg-primary/20 border-2 border-primary/50 backdrop-blur-sm rounded-2xl px-6 py-3">
+            <p className="text-primary font-semibold text-sm">Drop to place</p>
+          </div>
+        </div>
+      )}
+
+      {/* Canvas with shake effect */}
+      <div
+        className={`w-full h-full transition-transform duration-100 ease-out ${
+          shakeCanvas ? 'scale-[1.015] rotate-1' : ''
+        }`}
+      >
+        <Canvas className="touch-none relative z-10" {...canvasSettings}>
+          <SceneContent />
+        </Canvas>
+      </div>
     </div>
   );
 }

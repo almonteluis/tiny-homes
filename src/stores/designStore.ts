@@ -1,8 +1,9 @@
 import { create } from 'zustand';
-import type { CellData, CellType, Room, FurnitureItem, DoorElement, WindowElement, HouseType, RoomType } from '../types';
+import type { CellData, CellType, Room, FurnitureItem, DoorElement, WindowElement, HouseType, RoomType, FurnitureType } from '../types';
 import { colors } from '../constants/colors';
 import { getHouseConfig, getBlockedCells } from '../constants/houseTypes';
 import { floorplanTemplates } from '../constants/floorplanTemplates';
+import { getFurnitureDefinition } from '../constants/furniture';
 
 interface DesignState {
   houseType: HouseType;
@@ -15,6 +16,11 @@ interface DesignState {
   windows: WindowElement[];
   selectedCells: Set<string>;
   hoveredCell: string | null;
+  keyboardFocusedCell: { x: number; y: number } | null;
+  clipboardItem: FurnitureItem | null;
+  isPasteMode: boolean;
+  isGhostPositionValid: boolean;
+  isPendingFurnitureValid: boolean;
   hasCreatedFirstRoom: boolean;
 }
 
@@ -32,9 +38,16 @@ interface DesignStore extends DesignState {
   addWindow: (window: WindowElement) => void;
   removeWindow: (id: string) => void;
   setHoveredCell: (key: string | null) => void;
+  setKeyboardFocusedCell: (cell: { x: number; y: number } | null) => void;
+  moveKeyboardFocus: (dx: number, dy: number, step?: number, onUpdate?: () => void) => void;
+  updateGhostValidity: () => void;
+  updatePendingFurnitureValidity: (pendingFurnitureType: FurnitureType | null) => void;
   selectCell: (key: string) => void;
   deselectCell: (key: string) => void;
   clearSelection: () => void;
+  copyToClipboard: (item: FurnitureItem) => void;
+  pasteFromClipboard: (x: number, y: number) => void;
+  exitPasteMode: () => void;
   getSnapshot: () => DesignState;
   restoreSnapshot: (snapshot: DesignState) => void;
   clearDesign: () => void;
@@ -58,6 +71,11 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
   windows: [],
   selectedCells: new Set(),
   hoveredCell: null,
+  keyboardFocusedCell: null,
+  clipboardItem: null,
+  isPasteMode: false,
+  isGhostPositionValid: true,
+  isPendingFurnitureValid: true,
   hasCreatedFirstRoom: false,
 
   initializeGrid: (houseType) => {
@@ -80,6 +98,11 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
       doors: [],
       windows: [],
       selectedCells: new Set(),
+      keyboardFocusedCell: null,
+      clipboardItem: null,
+      isPasteMode: false,
+      isGhostPositionValid: true,
+      isPendingFurnitureValid: true,
       hasCreatedFirstRoom: false,
     });
   },
@@ -207,6 +230,167 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
 
   setHoveredCell: (key) => set({ hoveredCell: key }),
 
+  setKeyboardFocusedCell: (cell) => set({ keyboardFocusedCell: cell }),
+
+  moveKeyboardFocus: (dx, dy, step = 1, onUpdate) => {
+    const state = get();
+    let newX: number;
+    let newY: number;
+
+    if (state.keyboardFocusedCell) {
+      // Move from current position
+      newX = state.keyboardFocusedCell.x + dx * step;
+      newY = state.keyboardFocusedCell.y + dy * step;
+    } else {
+      // Initialize to center of grid if no focus exists
+      newX = Math.floor(state.gridWidth / 2);
+      newY = Math.floor(state.gridHeight / 2);
+    }
+
+    // Clamp to grid bounds
+    newX = Math.max(0, Math.min(state.gridWidth - 1, newX));
+    newY = Math.max(0, Math.min(state.gridHeight - 1, newY));
+
+    set({ keyboardFocusedCell: { x: newX, y: newY } });
+
+    // Call onUpdate callback if provided (for updating validity states)
+    if (onUpdate) {
+      onUpdate();
+    }
+  },
+
+  updateGhostValidity: () => {
+    const state = get();
+    const { clipboardItem, keyboardFocusedCell, furniture, gridWidth, gridHeight } = state;
+
+    // Default to valid if not in paste mode
+    if (!state.isPasteMode || !clipboardItem || !keyboardFocusedCell) {
+      set({ isGhostPositionValid: true });
+      return;
+    }
+
+    const definition = getFurnitureDefinition(clipboardItem.type);
+    if (!definition) {
+      set({ isGhostPositionValid: true });
+      return;
+    }
+
+    const itemWidth = clipboardItem.rotation % 180 === 0
+      ? definition.width
+      : definition.height;
+    const itemDepth = clipboardItem.rotation % 180 === 0
+      ? definition.height
+      : definition.width;
+    const { x, y } = keyboardFocusedCell;
+
+    // Check bounds - item must be fully within grid
+    const outOfBounds = x < 0 || y < 0 || x + itemWidth > gridWidth || y + itemDepth > gridHeight;
+
+    // Check collision with existing furniture
+    let hasCollision = false;
+    for (const other of furniture) {
+      const otherDef = getFurnitureDefinition(other.type);
+      if (!otherDef) continue;
+
+      const otherWidth = other.rotation % 180 === 0 ? otherDef.width : otherDef.height;
+      const otherDepth = other.rotation % 180 === 0 ? otherDef.height : otherDef.width;
+
+      // Check if rectangles overlap
+      const overlapX = x < other.x + otherWidth && x + itemWidth > other.x;
+      const overlapY = y < other.y + otherDepth && y + itemDepth > other.y;
+
+      if (overlapX && overlapY) {
+        hasCollision = true;
+        break;
+      }
+    }
+
+    set({ isGhostPositionValid: !outOfBounds && !hasCollision });
+  },
+
+  updatePendingFurnitureValidity: (pendingFurnitureType) => {
+    const state = get();
+    const { keyboardFocusedCell, furniture, gridWidth, gridHeight } = state;
+
+    // Default to valid if no pending furniture
+    if (!pendingFurnitureType || !keyboardFocusedCell) {
+      set({ isPendingFurnitureValid: true });
+      return;
+    }
+
+    const definition = getFurnitureDefinition(pendingFurnitureType);
+    if (!definition) {
+      set({ isPendingFurnitureValid: true });
+      return;
+    }
+
+    const itemWidth = definition.width;
+    const itemDepth = definition.height;
+    const { x, y } = keyboardFocusedCell;
+
+    // Check bounds - item must be fully within grid
+    const outOfBounds = x < 0 || y < 0 || x + itemWidth > gridWidth || y + itemDepth > gridHeight;
+
+    // Check collision with existing furniture
+    let hasCollision = false;
+    for (const other of furniture) {
+      const otherDef = getFurnitureDefinition(other.type);
+      if (!otherDef) continue;
+
+      const otherWidth = other.rotation % 180 === 0 ? otherDef.width : otherDef.height;
+      const otherDepth = other.rotation % 180 === 0 ? otherDef.height : otherDef.width;
+
+      // Check if rectangles overlap
+      const overlapX = x < other.x + otherWidth && x + itemWidth > other.x;
+      const overlapY = y < other.y + otherDepth && y + itemDepth > other.y;
+
+      if (overlapX && overlapY) {
+        hasCollision = true;
+        break;
+      }
+    }
+
+    set({ isPendingFurnitureValid: !outOfBounds && !hasCollision });
+  },
+
+  copyToClipboard: (item) => {
+    const state = get();
+    set({
+      clipboardItem: { ...item, id: `${item.type}_${Date.now()}` },
+      isPasteMode: true,
+      isGhostPositionValid: true,
+      // Initialize keyboard focus to center if not set
+      keyboardFocusedCell: state.keyboardFocusedCell || {
+        x: Math.floor(state.gridWidth / 2),
+        y: Math.floor(state.gridHeight / 2),
+      },
+    });
+    // Update validity after state is set
+    setTimeout(() => get().updateGhostValidity(), 0);
+  },
+
+  pasteFromClipboard: (x, y) => {
+    const state = get();
+    if (!state.clipboardItem) return;
+
+    const newItem: FurnitureItem = {
+      ...state.clipboardItem,
+      id: `${state.clipboardItem.type}_${Date.now()}`,
+      x,
+      y,
+    };
+
+    set((state) => ({
+      furniture: [...state.furniture, newItem],
+    }));
+  },
+
+  exitPasteMode: () => set({
+    isPasteMode: false,
+    clipboardItem: null,
+    isGhostPositionValid: true,
+  }),
+
   selectCell: (key) => set((state) => {
     const newSelected = new Set(state.selectedCells);
     newSelected.add(key);
@@ -234,6 +418,11 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
       windows: [...state.windows],
       selectedCells: new Set(state.selectedCells),
       hoveredCell: state.hoveredCell,
+      keyboardFocusedCell: state.keyboardFocusedCell,
+      clipboardItem: state.clipboardItem,
+      isPasteMode: state.isPasteMode,
+      isGhostPositionValid: state.isGhostPositionValid,
+      isPendingFurnitureValid: state.isPendingFurnitureValid,
       hasCreatedFirstRoom: state.hasCreatedFirstRoom,
     };
   },
@@ -249,6 +438,11 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
     windows: [...snapshot.windows],
     selectedCells: new Set(snapshot.selectedCells),
     hoveredCell: snapshot.hoveredCell,
+    keyboardFocusedCell: snapshot.keyboardFocusedCell,
+    clipboardItem: snapshot.clipboardItem,
+    isPasteMode: snapshot.isPasteMode,
+    isGhostPositionValid: snapshot.isGhostPositionValid,
+    isPendingFurnitureValid: snapshot.isPendingFurnitureValid,
   }),
 
   clearDesign: () => {
@@ -259,6 +453,11 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
       doors: [],
       windows: [],
       selectedCells: new Set(),
+      keyboardFocusedCell: null,
+      clipboardItem: null,
+      isPasteMode: false,
+      isGhostPositionValid: true,
+      isPendingFurnitureValid: true,
     });
   },
 
